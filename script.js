@@ -49,6 +49,9 @@ const spacePhotos = [
 
 const menuGrid = document.getElementById('menuGrid');
 const featuredGrid = document.getElementById('featuredGrid');
+const featuredCarousel = document.getElementById('featuredCarousel');
+const featuredPrevious = document.getElementById('featuredPrevious');
+const featuredNext = document.getElementById('featuredNext');
 const specialtyGrid = document.getElementById('specialtyGrid');
 const mostOurSection = document.getElementById('mostOurSection');
 const specialtySection = document.getElementById('especialidades');
@@ -87,6 +90,9 @@ const webImageDataLimit = 20 * 1024 * 1024;
 
 let activeCategory = 'Todas';
 let editorCategoryFilter = 'Todas';
+let featuredCarouselItems = [];
+let featuredCarouselIndex = 0;
+let featuredCarouselVisibleCount = 0;
 let imageDatabasePromise;
 let photoEdits = new Map();
 let menuSettings = {
@@ -440,8 +446,130 @@ function renderProductShowcase(grid, productIds, showLinks = false) {
   `).join('');
 }
 
+function renderFeaturedCard(item, decorative = false) {
+  const photoTag = decorative ? 'div' : 'button';
+  const photoAttributes = decorative
+    ? 'class="featured-photo" aria-hidden="true"'
+    : `class="featured-photo photo-trigger" type="button" data-photo-trigger aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}"`;
+  const link = decorative
+    ? `<span class="featured-card-link" aria-hidden="true">Ver en carta <span aria-hidden="true">→</span></span>`
+    : `<a class="featured-card-link" href="#carta" data-featured-product="${escapeHtml(item.image)}">Ver en carta <span aria-hidden="true">→</span></a>`;
+
+  return `
+    <article class="featured-card">
+      <${photoTag} ${photoAttributes}>
+        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
+          loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.image)}">
+        <span class="photo-placeholder" hidden>Foto próximamente</span>
+      </${photoTag}>
+      <div class="featured-card-body">
+        <div class="card-meta">
+          <span class="card-category">${escapeHtml(getProductCategory(item))}</span>
+          <span class="price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
+        </div>
+        <h3>${escapeHtml(getProductName(item))}</h3>
+        <p class="showcase-description">${escapeHtml(getProductDescription(item))}</p>
+        ${link}
+      </div>
+    </article>
+  `;
+}
+
+function getFeaturedCarouselSize() {
+  if (window.matchMedia('(max-width: 700px)').matches) return 1;
+  if (window.matchMedia('(max-width: 900px)').matches) return 2;
+  return 4;
+}
+
+function renderFeaturedCarousel() {
+  const allItems = getOrderedMenuItems().filter(isProductVisible);
+  const featuredItems = featuredProductIds
+    .map(id => allItems.find(item => item.image === id))
+    .filter(Boolean);
+  const featuredIds = new Set(featuredItems.map(item => item.image));
+  featuredCarouselItems = [
+    ...featuredItems,
+    ...allItems.filter(item => !featuredIds.has(item.image))
+  ];
+
+  if (!featuredCarouselItems.length) {
+    featuredGrid.innerHTML = '';
+    featuredPrevious.hidden = true;
+    featuredNext.hidden = true;
+    stopFeaturedCarousel();
+    return;
+  }
+
+  featuredCarouselVisibleCount = getFeaturedCarouselSize();
+  featuredCarouselIndex %= featuredCarouselItems.length;
+  const orderedItems = featuredCarouselItems.slice(featuredCarouselIndex)
+    .concat(featuredCarouselItems.slice(0, featuredCarouselIndex));
+  const cardMarkup = orderedItems.map(item => renderFeaturedCard(item)).join('');
+  const decorativeMarkup = orderedItems.map(item => renderFeaturedCard(item, true)).join('');
+  featuredGrid.innerHTML = `
+    <div class="featured-track">${cardMarkup}</div>
+    <div class="featured-track" aria-hidden="true" inert>${decorativeMarkup}</div>
+  `;
+  const canRotate = featuredCarouselItems.length > featuredCarouselVisibleCount;
+  featuredGrid.style.setProperty('--featured-duration', `${Math.max(32, featuredCarouselItems.length * 2.1)}s`);
+  featuredGrid.classList.toggle('is-moving', canRotate);
+  featuredPrevious.hidden = !canRotate;
+  featuredNext.hidden = !canRotate;
+  if (canRotate) startFeaturedCarousel();
+  else stopFeaturedCarousel();
+}
+
+function shiftFeaturedCarousel(direction) {
+  if (featuredCarouselItems.length <= 1) return;
+  featuredCarouselIndex = (
+    featuredCarouselIndex + direction * featuredCarouselVisibleCount + featuredCarouselItems.length
+  ) % featuredCarouselItems.length;
+  renderFeaturedCarousel();
+}
+
+function stopFeaturedCarousel() {
+  featuredGrid.classList.add('is-paused');
+}
+
+function startFeaturedCarousel() {
+  if (
+    featuredCarouselItems.length <= featuredCarouselVisibleCount ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.visibilityState !== 'visible' ||
+    mostOurSection.hidden ||
+    featuredCarousel.matches(':hover') ||
+    featuredCarousel.contains(document.activeElement)
+  ) {
+    stopFeaturedCarousel();
+    return;
+  }
+  featuredGrid.classList.remove('is-paused');
+}
+
+function initializeFeaturedCarousel() {
+  featuredPrevious.addEventListener('click', () => shiftFeaturedCarousel(-1));
+  featuredNext.addEventListener('click', () => shiftFeaturedCarousel(1));
+  featuredCarousel.addEventListener('pointerenter', stopFeaturedCarousel);
+  featuredCarousel.addEventListener('pointerleave', startFeaturedCarousel);
+  featuredCarousel.addEventListener('focusin', stopFeaturedCarousel);
+  featuredCarousel.addEventListener('focusout', event => {
+    if (!featuredCarousel.contains(event.relatedTarget)) startFeaturedCarousel();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') startFeaturedCarousel();
+    else stopFeaturedCarousel();
+  });
+  window.addEventListener('resize', () => {
+    const nextSize = getFeaturedCarouselSize();
+    if (nextSize === featuredCarouselVisibleCount) return;
+    renderFeaturedCarousel();
+    startFeaturedCarousel();
+  });
+  startFeaturedCarousel();
+}
+
 function renderFeaturedProducts() {
-  renderProductShowcase(featuredGrid, featuredProductIds, true);
+  renderFeaturedCarousel();
   renderProductShowcase(specialtyGrid, specialtyProductIds);
 }
 
@@ -461,6 +589,8 @@ function renderCards() {
   emptyState.hidden = items.length > 0;
   mostOurSection.hidden = !showEditorialSections || !featuredGrid.children.length;
   specialtySection.hidden = !showEditorialSections || !specialtyGrid.children.length;
+  if (mostOurSection.hidden) stopFeaturedCarousel();
+  else startFeaturedCarousel();
   resultsCount.textContent = `${items.length} ${items.length === 1 ? 'opción' : 'opciones'}`;
   if (scrollObserver) menuGrid.querySelectorAll('.scroll-reveal').forEach(card => scrollObserver.unobserve(card));
   menuGrid.innerHTML = items.map(item => `
@@ -1465,6 +1595,7 @@ renderFeaturedProducts();
 renderCards();
 renderPhotoEditor();
 initializeScrollAnimations();
+initializeFeaturedCarousel();
 initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
 loadPhotoEdits()

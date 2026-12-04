@@ -27,7 +27,7 @@ El precio de la bollería casera aparece como «Consultar», ya que no se pudo l
 
 ## Reseñas de Google
 
-GitHub Pages solo sirve archivos estáticos y no puede guardar de forma segura una clave privada de Google. El panel no contiene puntuaciones ni reseñas de ejemplo: hasta configurar un endpoint, muestra el estado de error y conserva el enlace directo a Google.
+GitHub Pages solo sirve archivos estáticos y no puede guardar de forma segura una clave privada de Google. El resumen inicial muestra las cifras facilitadas por el propietario (39 reseñas, valoración de 5,0 y más de 8.000 visualizaciones); las visualizaciones no se cuentan automáticamente. El panel no contiene reseñas de ejemplo: hasta configurar un endpoint, no muestra testimonios y conserva el enlace directo a Google.
 
 Configura un endpoint HTTPS propio y añade su URL en `index.html`, en el atributo `content` de `<meta name="google-reviews-endpoint">`. El endpoint debe permitir CORS desde `https://winniethepopper.github.io` y devolver JSON con `rating` (número entre 0 y 5 o `null`), `reviewCount` (entero no negativo) y `reviews` (array ordenado de más reciente a más antigua). Cada reseña debe incluir `authorName` (texto), `rating` (número entre 1 y 5) y `text` (texto); `relativeTime` y `publishedAt` ISO son opcionales. La página muestra como máximo tres reseñas, anima el contador solo con valores recibidos y actualiza los datos al cargar, volver a la pestaña o cada 15 minutos.
 

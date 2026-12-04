@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <header class="topbar">
@@ -97,7 +97,15 @@
             <div class="eyebrow dark">LO MÁS NUESTRO</div>
             <h3 id="mostOurTitle">Una selección de la carta</h3>
           </div>
-          <div id="featuredGrid" class="featured-grid"></div>
+          <div id="featuredCarousel" class="featured-carousel" role="region" aria-label="Productos destacados de la carta" aria-roledescription="carrusel">
+            <button id="featuredPrevious" class="featured-carousel-control previous" type="button" aria-label="Ver producto anterior">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <div id="featuredGrid" class="featured-grid" aria-live="off"></div>
+            <button id="featuredNext" class="featured-carousel-control next" type="button" aria-label="Ver producto siguiente">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+          </div>
         </section>
         <div class="menu-toolbar">
           <span id="resultsCount" aria-live="polite"></span>
@@ -234,12 +242,16 @@
             </div>
             <div class="reviews-summary">
               <div class="reviews-count">
-                <strong id="reviewsCount">—</strong>
+                <strong id="reviewsCount">39</strong>
                 <span>Reseñas totales</span>
               </div>
+              <div class="reviews-views">
+                <strong>+8.000</strong>
+                <span>Visualizaciones web</span>
+              </div>
               <div class="reviews-rating">
-                <span id="reviewsStars" class="reviews-stars" role="img" aria-label="Valoración media no disponible">★★★★★</span>
-                <strong id="reviewsAverage" class="reviews-average">—</strong>
+                <span id="reviewsStars" class="reviews-stars" role="img" aria-label="Valoración media de 5,0 sobre 5" style="--review-fill: 100%">★★★★★</span>
+                <strong id="reviewsAverage" class="reviews-average">5,0</strong>
                 <span>Valoración media</span>
               </div>
             </div>
@@ -247,7 +259,7 @@
               <p id="reviewsStatus" class="reviews-status" role="status" aria-live="polite">Cargando reseñas...</p>
               <ul id="reviewsList" class="reviews-list" aria-label="Reseñas recientes"></ul>
             </div>
-            <a class="reviews-all-link" href="https://g.page/r/CbpIkWOy27GzEAE/review" target="_blank" rel="noopener noreferrer">Ver todas las reseñas</a>
+            <a class="reviews-all-link" href="https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM" target="_blank" rel="noopener noreferrer">Ver todas las reseñas</a>
           </aside>
         </div>
       </div>
@@ -394,6 +406,6 @@
     </div>
   </aside>
 
-  <script src="script.js?v=17"></script>
+  <script src="script.js?v=19"></script>
 </body>
 </html>
