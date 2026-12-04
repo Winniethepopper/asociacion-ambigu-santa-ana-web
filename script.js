@@ -309,10 +309,7 @@ async function loadGoogleReviews() {
 }
 
 function initializeGoogleReviews() {
-  if (!reviewsEndpoint) {
-    setReviewsStatus('No se han podido cargar las reseñas.', 'error');
-    return;
-  }
+  if (!reviewsEndpoint) return;
 
   try {
     if (new URL(reviewsEndpoint, window.location.href).protocol !== 'https:') {
