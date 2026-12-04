@@ -21,6 +21,8 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 
 Para hacer cambios que formen parte de la versión publicada, edita el array `menuItems` de `script.js` y vuelve a publicar el sitio. Las tarjetas destacadas usan los identificadores de los productos, por lo que conservan sus fotos aunque se cambie el nombre desde el editor.
 
+La sección «Menú de la semana» permite cambiar el título, la fecha, el aviso y hasta dos fotos desde el editor de la página. Igual que el resto de ajustes, estos cambios se guardan en IndexedDB de ese navegador y dispositivo; para que aparezcan a todos los visitantes hay que publicarlos en el repositorio. Las fotos iniciales de las migas se encuentran en `assets/weekly/`.
+
 Las imágenes de productos se pueden ampliar al pulsarlas. Si una foto de producto falta o no carga, su tarjeta muestra el aviso «Foto próximamente» en lugar de una imagen rota. Las categorías iniciales se definen en `menuItems`; las creadas desde el editor se guardan en el navegador.
 
 El precio de la bollería casera aparece como «Consultar», ya que no se pudo leer en la carta original.

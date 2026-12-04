@@ -71,6 +71,14 @@ const reviewsListElement = document.getElementById('reviewsList');
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 const reviewCountFormat = new Intl.NumberFormat('es-ES');
 const reviewRatingFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const weeklyMenuImagesElement = document.getElementById('weeklyMenuImages');
+const weeklyMenuTitleElement = document.getElementById('weeklyMenuTitle');
+const weeklyMenuDateLabelElement = document.getElementById('weeklyMenuDateLabel');
+const weeklyMenuHeadingElement = document.getElementById('weeklyMenuHeading');
+const weeklyMenuDateElement = document.getElementById('weeklyMenuDate');
+const weeklyMenuMessageElement = document.getElementById('weeklyMenuMessage');
+const weeklyMenuTextElement = document.getElementById('weeklyMenuText');
+const weeklyMenuImageEditorElement = document.getElementById('weeklyMenuImageEditor');
 const settingsButton = document.getElementById('settingsButton');
 const photoEditor = document.getElementById('photoEditor');
 const editorBackdrop = document.getElementById('editorBackdrop');
@@ -87,6 +95,12 @@ const menuSettingsStoreName = 'menu-settings';
 const menuSettingsId = 'catalog';
 const imageAssetVersion = '20';
 const webImageDataLimit = 20 * 1024 * 1024;
+const weeklyMenuDefaults = {
+  title: 'Menú de la semana',
+  date: 'Mañana · sábado 5 de diciembre',
+  message: '¡Mañana, sábado 5 de diciembre, hay migas! Recoge tu encargo a partir de las 12:30 h. Si quieres quedarte a comer, te esperamos desde las 13:30 h.',
+  images: ['assets/weekly/migas-con-verduras.jpeg', 'assets/weekly/migas-tradicionales.jpeg']
+};
 
 let activeCategory = 'Todas';
 let editorCategoryFilter = 'Todas';
@@ -102,6 +116,7 @@ let menuSettings = {
   customCategories: [],
   productDetails: {},
   customProducts: [],
+  weeklyMenu: { ...weeklyMenuDefaults, images: [...weeklyMenuDefaults.images] },
   contentVersion: 1
 };
 let editorStorageError = null;
@@ -398,6 +413,26 @@ function getOrderedMenuItems() {
     if (bIndex === undefined) return -1;
     return aIndex - bIndex;
   });
+}
+
+function normalizeWeeklyMenuImage(image) {
+  const isImageData = (value, limit) =>
+    typeof value === 'string' &&
+    value.startsWith('data:image/') &&
+    value.length <= limit;
+  const isWeeklyAsset = value =>
+    typeof value === 'string' && /^assets\/weekly\/[a-zA-Z0-9._-]+$/.test(value);
+
+  if (isWeeklyAsset(image) || isImageData(image, webImageDataLimit)) return image;
+  if (!image || typeof image !== 'object' || Array.isArray(image)) return '';
+
+  const originalImage = isImageData(image.originalImage, 14 * 1024 * 1024)
+    ? image.originalImage
+    : '';
+  const webImage = isImageData(image.webImage, webImageDataLimit)
+    ? image.webImage
+    : originalImage;
+  return webImage ? { originalImage, webImage } : '';
 }
 
 function renderCategories() {
@@ -829,7 +864,22 @@ function normalizeMenuSettings(record) {
   const contentVersion = Number.isInteger(record?.contentVersion) && record.contentVersion > 0
     ? record.contentVersion
     : 0;
-  return { id: menuSettingsId, productCategories, productOrder, customCategories, productDetails, customProducts, contentVersion };
+  const savedWeeklyMenu = record?.weeklyMenu;
+  const weeklyMenu = {
+    title: typeof savedWeeklyMenu?.title === 'string' && savedWeeklyMenu.title.trim()
+      ? savedWeeklyMenu.title.trim().slice(0, 80)
+      : weeklyMenuDefaults.title,
+    date: typeof savedWeeklyMenu?.date === 'string' && savedWeeklyMenu.date.trim()
+      ? savedWeeklyMenu.date.trim().slice(0, 80)
+      : weeklyMenuDefaults.date,
+    message: typeof savedWeeklyMenu?.message === 'string' && savedWeeklyMenu.message.trim()
+      ? savedWeeklyMenu.message.trim().slice(0, 600)
+      : weeklyMenuDefaults.message,
+    images: Array.isArray(savedWeeklyMenu?.images)
+      ? savedWeeklyMenu.images.slice(0, 2).map(normalizeWeeklyMenuImage)
+      : [...weeklyMenuDefaults.images]
+  };
+  return { id: menuSettingsId, productCategories, productOrder, customCategories, productDetails, customProducts, weeklyMenu, contentVersion };
 }
 
 async function loadMenuSettings() {
@@ -1085,6 +1135,61 @@ function renderPhotoEditor() {
   document.getElementById('spacePhotoEditor').innerHTML = spacePhotos.map(photo =>
     photoEditorCard(photo.id, photo.title, photo.category)
   ).join('');
+  renderWeeklyMenuEditor();
+}
+
+function getWeeklyMenuImageSource(image) {
+  return typeof image === 'string' ? image : image?.webImage || '';
+}
+
+function renderWeeklyMenu() {
+  const { title, date, message, images } = menuSettings.weeklyMenu;
+  weeklyMenuTitleElement.textContent = title;
+  weeklyMenuDateLabelElement.textContent = date;
+  weeklyMenuMessageElement.textContent = message;
+  weeklyMenuImagesElement.innerHTML = images.map((image, index) => {
+    const src = getWeeklyMenuImageSource(image);
+    if (!src) return '';
+    const fullImage = typeof image === 'object' && image.originalImage
+      ? image.originalImage
+      : src;
+    return `
+      <button class="weekly-menu-photo photo-trigger" type="button" data-photo-trigger
+        aria-label="Ampliar foto ${index + 1} del menú semanal">
+        <img src="${escapeHtml(src)}" data-full-image-src="${escapeHtml(fullImage)}"
+          alt="Migas de la Asociación Ambigú Santa Ana" loading="lazy" decoding="async"
+          data-photo-id="weekly-menu-${index}">
+        <span class="photo-placeholder" hidden>Foto próximamente</span>
+      </button>
+    `;
+  }).join('');
+  weeklyMenuImagesElement.querySelectorAll('img[data-photo-id]').forEach(bindPhotoFallback);
+}
+
+function renderWeeklyMenuEditor() {
+  weeklyMenuHeadingElement.value = menuSettings.weeklyMenu.title;
+  weeklyMenuDateElement.value = menuSettings.weeklyMenu.date;
+  weeklyMenuTextElement.value = menuSettings.weeklyMenu.message;
+  weeklyMenuImageEditorElement.innerHTML = Array.from({ length: 2 }, (_, index) => {
+    const image = menuSettings.weeklyMenu.images[index] || '';
+    const src = getWeeklyMenuImageSource(image);
+    return `
+      <div class="weekly-menu-image-slot">
+        <div class="weekly-menu-editor-preview${src ? '' : ' empty'}">
+          ${src
+            ? `<img src="${escapeHtml(src)}" alt="" data-weekly-preview="${index}">`
+            : '<span>Sin foto</span>'}
+        </div>
+        <div class="weekly-menu-image-actions">
+          <label class="upload-photo">
+            <span>Foto ${index + 1} · ${src ? 'Cambiar' : 'Añadir'}</span>
+            <input type="file" accept="image/*" data-weekly-menu-image="${index}">
+          </label>
+          ${src ? `<button type="button" class="delete-photo" data-remove-weekly-image="${index}">Quitar foto</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderMenuViews() {
@@ -1092,6 +1197,69 @@ function renderMenuViews() {
   renderFeaturedProducts();
   renderCards();
   renderPhotoEditor();
+  renderWeeklyMenu();
+}
+
+async function saveWeeklyMenuFields() {
+  const title = weeklyMenuHeadingElement.value.trim().slice(0, 80);
+  const date = weeklyMenuDateElement.value.trim().slice(0, 80);
+  const message = weeklyMenuTextElement.value.trim().slice(0, 600);
+  if (!title || !date || !message) {
+    setEditorStatus('Escribe un título, una fecha y un aviso para el menú semanal.', true);
+    return false;
+  }
+  try {
+    await saveMenuSettings({
+      weeklyMenu: { ...menuSettings.weeklyMenu, title, date, message }
+    });
+    renderWeeklyMenu();
+    setEditorStatus('Menú semanal guardado en este navegador.');
+    return true;
+  } catch (error) {
+    setEditorStatus(`No se pudo guardar el menú semanal: ${error.message}`, true);
+    return false;
+  }
+}
+
+async function handleWeeklyMenuImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    setEditorStatus('Elige un archivo de imagen.', true);
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    setEditorStatus('La imagen debe ocupar menos de 10 MB.', true);
+    return;
+  }
+
+  const index = Number(input.dataset.weeklyMenuImage);
+  try {
+    const { originalImage, webImage } = await prepareUploadedImage(file);
+    const images = [...menuSettings.weeklyMenu.images];
+    images[index] = { originalImage, webImage };
+    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images } });
+    renderWeeklyMenu();
+    renderWeeklyMenuEditor();
+    setEditorStatus(`Foto ${index + 1} del menú semanal guardada en este navegador.`);
+  } catch (error) {
+    setEditorStatus(`No se pudo guardar la foto del menú semanal: ${error.message}`, true);
+  } finally {
+    input.value = '';
+  }
+}
+
+async function removeWeeklyMenuImage(index) {
+  const images = [...menuSettings.weeklyMenu.images];
+  images[index] = '';
+  try {
+    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images } });
+    renderWeeklyMenu();
+    renderWeeklyMenuEditor();
+    setEditorStatus(`Foto ${index + 1} quitada del menú semanal.`);
+  } catch (error) {
+    setEditorStatus(`No se pudo quitar la foto: ${error.message}`, true);
+  }
 }
 
 async function renameMenuCategory() {
@@ -1367,7 +1535,7 @@ function showPhotoEditor() {
   if (editorStorageError) {
     setEditorStatus(`No se pudo acceder al almacenamiento: ${editorStorageError.message}`, true);
   } else {
-    setEditorStatus('Las fotos, categorías y el orden se guardan automáticamente en este navegador.');
+    setEditorStatus('Las fotos, el menú semanal y los cambios de carta se guardan en este navegador.');
   }
   document.getElementById('closeEditor').focus();
 }
@@ -1521,7 +1689,7 @@ document.addEventListener('keydown', event => {
 });
 photoEditor.addEventListener('keydown', event => {
   if (event.key !== 'Tab') return;
-  const focusable = [...photoEditor.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary')];
+  const focusable = [...photoEditor.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary')];
   if (!focusable.length) return;
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
@@ -1546,6 +1714,9 @@ photoEditor.addEventListener('change', async event => {
     await changeProductCategory(event.target.dataset.productCategory, event.target.value);
   } else if (event.target.matches('input[type="file"][data-upload-photo]')) {
     await handlePhotoUpload(event.target);
+  } else if (event.target.matches('input[type="file"][data-weekly-menu-image]')) {
+    if (await saveWeeklyMenuFields()) await handleWeeklyMenuImage(event.target);
+    else event.target.value = '';
   } else if (event.target.matches('input[type="range"][data-photo-field]')) {
     try {
       await savePhotoEdit(event.target.dataset.photoId);
@@ -1556,6 +1727,15 @@ photoEditor.addEventListener('change', async event => {
   }
 });
 photoEditor.addEventListener('click', async event => {
+  if (event.target.closest('#saveWeeklyMenuButton')) {
+    await saveWeeklyMenuFields();
+    return;
+  }
+  const removeWeeklyImageButton = event.target.closest('[data-remove-weekly-image]');
+  if (removeWeeklyImageButton) {
+    await removeWeeklyMenuImage(Number(removeWeeklyImageButton.dataset.removeWeeklyImage));
+    return;
+  }
   if (event.target.closest('#createProductButton')) {
     await addMenuProduct();
     return;
@@ -1591,6 +1771,7 @@ renderCategories();
 renderFeaturedProducts();
 renderCards();
 renderPhotoEditor();
+renderWeeklyMenu();
 initializeScrollAnimations();
 initializeFeaturedCarousel();
 initializeGoogleReviews();

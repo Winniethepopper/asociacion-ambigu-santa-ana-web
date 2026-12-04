@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <header class="topbar">
@@ -68,6 +68,23 @@
         <div class="hero-actions">
           <a class="btn btn-light" href="#carta">Ver la carta ↓</a>
           <a class="btn btn-outline-light" href="#ubicacion">Cómo llegar</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="menu-semanal" class="weekly-menu-section" aria-labelledby="weeklyMenuTitle">
+      <div class="container">
+        <div class="weekly-menu-card">
+          <div class="weekly-menu-heading">
+            <span class="weekly-menu-kicker">HECHO EN SANTA ANA · ESTA SEMANA</span>
+            <h2 id="weeklyMenuTitle">Menú de la semana</h2>
+          </div>
+          <p id="weeklyMenuDateLabel" class="weekly-menu-date"></p>
+          <div id="weeklyMenuImages" class="weekly-menu-images"></div>
+          <div class="weekly-menu-message">
+            <span class="weekly-menu-dot" aria-hidden="true"></span>
+            <p id="weeklyMenuMessage"></p>
+          </div>
         </div>
       </div>
     </section>
@@ -326,6 +343,26 @@
         <h3 id="heroPhotoTitle">Imagen de portada</h3>
         <div id="heroPhotoEditor"></div>
       </section>
+      <section class="editor-section" aria-labelledby="weeklyMenuEditorTitle">
+        <h3 id="weeklyMenuEditorTitle">Menú de la semana</h3>
+        <div class="weekly-menu-editor-fields">
+          <label class="editor-select-label" for="weeklyMenuHeading">
+            <span>Título en grande</span>
+            <input id="weeklyMenuHeading" type="text" maxlength="80" autocomplete="off">
+          </label>
+          <label class="editor-select-label" for="weeklyMenuDate">
+            <span>Titular o fecha</span>
+            <input id="weeklyMenuDate" type="text" maxlength="80" autocomplete="off">
+          </label>
+          <label class="editor-select-label" for="weeklyMenuText">
+            <span>Aviso y horarios</span>
+            <textarea id="weeklyMenuText" maxlength="600" rows="4"></textarea>
+          </label>
+          <div id="weeklyMenuImageEditor" class="weekly-menu-image-editor"></div>
+          <button id="saveWeeklyMenuButton" class="editor-action-button" type="button">Guardar menú semanal</button>
+        </div>
+        <p class="editor-help">Puedes poner hasta dos fotos. Los cambios se guardan en este navegador; para que los vean todos los visitantes hay que volver a publicar la página.</p>
+      </section>
       <section class="editor-section" aria-labelledby="productPhotosTitle">
         <div class="editor-section-heading">
           <h3 id="productPhotosTitle">Productos de la carta</h3>
@@ -407,6 +444,6 @@
     </div>
   </aside>
 
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>
