@@ -58,7 +58,16 @@ const searchInput = document.getElementById('searchInput');
 const resultsCount = document.getElementById('resultsCount');
 const menuBtn = document.getElementById('menuBtn');
 const mobileNav = document.getElementById('mobileNav');
+const reviewsEndpointMeta = document.querySelector('meta[name="google-reviews-endpoint"]');
+const reviewsEndpoint = reviewsEndpointMeta ? reviewsEndpointMeta.content.trim() : '';
+const reviewsCountElement = document.getElementById('reviewsCount');
+const reviewsAverageElement = document.getElementById('reviewsAverage');
+const reviewsStarsElement = document.getElementById('reviewsStars');
+const reviewsStatusElement = document.getElementById('reviewsStatus');
+const reviewsListElement = document.getElementById('reviewsList');
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+const reviewCountFormat = new Intl.NumberFormat('es-ES');
+const reviewRatingFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const settingsButton = document.getElementById('settingsButton');
 const photoEditor = document.getElementById('photoEditor');
 const editorBackdrop = document.getElementById('editorBackdrop');
@@ -73,6 +82,7 @@ const imageDatabaseName = 'santa-ana-photo-editor';
 const imageStoreName = 'photo-edits';
 const menuSettingsStoreName = 'menu-settings';
 const menuSettingsId = 'catalog';
+const imageAssetVersion = '20';
 const webImageDataLimit = 20 * 1024 * 1024;
 
 let activeCategory = 'Todas';
@@ -93,6 +103,10 @@ let scrollObserver;
 let lastPhotoTrigger = null;
 let productFieldSaveQueue = Promise.resolve();
 let menuSettingsSaveQueue = Promise.resolve();
+let reviewsFetchInProgress = false;
+let currentReviewCount = 0;
+let hasLoadedReviewCount = false;
+let reviewCountAnimationFrame = 0;
 
 function observeScrollReveal(elements) {
   if (!scrollObserver) return;
@@ -113,7 +127,202 @@ function initializeScrollAnimations() {
       observer.unobserve(entry.target);
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
-  observeScrollReveal(document.querySelectorAll('.hero-content, .featured-heading, .featured-card, .section-head, .menu-toolbar, .menu-card, .terrace-heading, .terrace-photo, .location-layout, .footer-grid, .footer-bottom'));
+  observeScrollReveal(document.querySelectorAll('.hero-content, .featured-heading, .featured-card, .section-head, .menu-toolbar, .menu-card, .terrace-heading, .terrace-photo, .location-layout, .reviews-panel, .footer-grid, .footer-bottom'));
+}
+
+function setReviewsStatus(message, state = '') {
+  reviewsStatusElement.textContent = message;
+  reviewsStatusElement.hidden = !message;
+  if (state) reviewsStatusElement.dataset.state = state;
+  else delete reviewsStatusElement.dataset.state;
+}
+
+function animateReviewCount(nextCount) {
+  if (reviewCountAnimationFrame) window.cancelAnimationFrame(reviewCountAnimationFrame);
+  const startCount = hasLoadedReviewCount ? currentReviewCount : 0;
+  currentReviewCount = nextCount;
+  hasLoadedReviewCount = true;
+
+  if (
+    startCount === nextCount ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    reviewsCountElement.textContent = reviewCountFormat.format(nextCount);
+    reviewCountAnimationFrame = 0;
+    return;
+  }
+
+  const startedAt = performance.now();
+  const duration = 800;
+  const animate = now => {
+    const progress = Math.min((now - startedAt) / duration, 1);
+    const easedProgress = 1 - Math.pow(1 - progress, 3);
+    const visibleCount = Math.round(startCount + (nextCount - startCount) * easedProgress);
+    reviewsCountElement.textContent = reviewCountFormat.format(visibleCount);
+    if (progress < 1) {
+      reviewCountAnimationFrame = window.requestAnimationFrame(animate);
+    } else {
+      reviewsCountElement.textContent = reviewCountFormat.format(nextCount);
+      reviewCountAnimationFrame = 0;
+    }
+  };
+  reviewCountAnimationFrame = window.requestAnimationFrame(animate);
+}
+
+function normalizeReviewsPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('La respuesta de reseñas no tiene un formato válido.');
+  }
+
+  const reviewCount = payload.reviewCount;
+  const rating = payload.rating === undefined ? null : payload.rating;
+  if (!Number.isSafeInteger(reviewCount) || reviewCount < 0) {
+    throw new Error('El contador de reseñas no es válido.');
+  }
+  if (rating !== null && (typeof rating !== 'number' || !Number.isFinite(rating) || rating < 0 || rating > 5)) {
+    throw new Error('La valoración media no es válida.');
+  }
+  if (!Array.isArray(payload.reviews)) {
+    throw new Error('La lista de reseñas no es válida.');
+  }
+
+  const reviews = payload.reviews.slice(0, 3);
+  if (reviews.some(review => (
+    !review ||
+    typeof review.authorName !== 'string' ||
+    typeof review.text !== 'string' ||
+    typeof review.rating !== 'number' ||
+    !Number.isFinite(review.rating) ||
+    review.rating < 1 ||
+    review.rating > 5
+  ))) {
+    throw new Error('Una reseña no tiene los datos necesarios.');
+  }
+
+  return { rating, reviewCount, reviews };
+}
+
+function formatReviewDate(review) {
+  if (typeof review.relativeTime === 'string' && review.relativeTime.trim()) {
+    return review.relativeTime.trim();
+  }
+  if (typeof review.publishedAt !== 'string') return '';
+
+  const publishedAt = new Date(review.publishedAt);
+  if (Number.isNaN(publishedAt.getTime())) return '';
+
+  const differenceInSeconds = Math.round((publishedAt.getTime() - Date.now()) / 1000);
+  const units = [
+    { name: 'year', seconds: 31536000 },
+    { name: 'month', seconds: 2628000 },
+    { name: 'week', seconds: 604800 },
+    { name: 'day', seconds: 86400 },
+    { name: 'hour', seconds: 3600 },
+    { name: 'minute', seconds: 60 },
+    { name: 'second', seconds: 1 }
+  ];
+  const unit = units.find(candidate => Math.abs(differenceInSeconds) >= candidate.seconds) || units[units.length - 1];
+  const amount = Math.round(differenceInSeconds / unit.seconds);
+  return new Intl.RelativeTimeFormat('es', { numeric: 'auto' }).format(amount, unit.name);
+}
+
+function renderGoogleReviews(payload) {
+  animateReviewCount(payload.reviewCount);
+  reviewsAverageElement.textContent = payload.rating === null ? '—' : reviewRatingFormat.format(payload.rating);
+  reviewsStarsElement.style.setProperty('--review-fill', `${payload.rating === null ? 0 : payload.rating / 5 * 100}%`);
+  reviewsStarsElement.setAttribute(
+    'aria-label',
+    payload.rating === null
+      ? 'Valoración media no disponible'
+      : `Valoración media de ${reviewRatingFormat.format(payload.rating)} sobre 5`
+  );
+  reviewsListElement.replaceChildren();
+
+  payload.reviews.forEach((review, index) => {
+    const item = document.createElement('li');
+    item.className = 'review-item';
+    item.style.animationDelay = `${index * 70}ms`;
+
+    const heading = document.createElement('div');
+    heading.className = 'review-item-heading';
+
+    const author = document.createElement('span');
+    author.className = 'review-author';
+    author.textContent = review.authorName.trim();
+    heading.append(author);
+
+    const stars = document.createElement('span');
+    const roundedRating = Math.round(review.rating);
+    stars.className = 'review-item-stars';
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', `${roundedRating} de 5 estrellas`);
+    stars.textContent = `${'★'.repeat(roundedRating)}${'☆'.repeat(5 - roundedRating)}`;
+    heading.append(stars);
+    item.append(heading);
+
+    const text = document.createElement('p');
+    text.className = 'review-text';
+    text.textContent = review.text.trim();
+    item.append(text);
+
+    const dateText = formatReviewDate(review);
+    if (dateText) {
+      const date = document.createElement('span');
+      date.className = 'review-date';
+      date.textContent = dateText;
+      item.append(date);
+    }
+
+    reviewsListElement.append(item);
+  });
+
+  setReviewsStatus(payload.reviews.length ? '' : 'No hay reseñas recientes disponibles.');
+}
+
+async function loadGoogleReviews() {
+  if (!reviewsEndpoint || reviewsFetchInProgress) return;
+  reviewsFetchInProgress = true;
+  if (!hasLoadedReviewCount) setReviewsStatus('Cargando reseñas...');
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(reviewsEndpoint, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`El servicio de reseñas respondió ${response.status}.`);
+    renderGoogleReviews(normalizeReviewsPayload(await response.json()));
+  } catch {
+    setReviewsStatus('No se han podido cargar las reseñas.', 'error');
+  } finally {
+    window.clearTimeout(timeout);
+    reviewsFetchInProgress = false;
+  }
+}
+
+function initializeGoogleReviews() {
+  if (!reviewsEndpoint) {
+    setReviewsStatus('No se han podido cargar las reseñas.', 'error');
+    return;
+  }
+
+  try {
+    if (new URL(reviewsEndpoint, window.location.href).protocol !== 'https:') {
+      setReviewsStatus('No se han podido cargar las reseñas.', 'error');
+      return;
+    }
+  } catch {
+    setReviewsStatus('No se han podido cargar las reseñas.', 'error');
+    return;
+  }
+
+  loadGoogleReviews();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadGoogleReviews();
+  });
+  window.setInterval(loadGoogleReviews, 15 * 60 * 1000);
 }
 
 function escapeHtml(value) {
@@ -157,7 +366,15 @@ function getAllMenuItems() {
 }
 
 function getProductImageSource(item) {
-  return item.isCustom ? item.webImage || item.originalImage : `assets/products/${item.displayImage}`;
+  return item.isCustom
+    ? item.webImage || item.originalImage
+    : `assets/products/${item.displayImage}?v=${imageAssetVersion}`;
+}
+
+function getProductFullImageSource(item) {
+  if (item.isCustom) return getProductImageSource(item);
+  const imageName = item.image.replace(/\.[^.]+$/, '.webp');
+  return `assets/products/4k/${imageName}?v=${imageAssetVersion}`;
 }
 
 function getMenuCategories() {
@@ -206,7 +423,7 @@ function renderProductShowcase(grid, productIds, showLinks = false) {
     <article class="featured-card">
       <button class="featured-photo photo-trigger" type="button" data-photo-trigger
         aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}">
-        <img src="${escapeHtml(getProductImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
+        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
           loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.image)}">
         <span class="photo-placeholder" hidden>Foto próximamente</span>
       </button>
@@ -246,17 +463,12 @@ function renderCards() {
   specialtySection.hidden = !showEditorialSections || !specialtyGrid.children.length;
   resultsCount.textContent = `${items.length} ${items.length === 1 ? 'opción' : 'opciones'}`;
   if (scrollObserver) menuGrid.querySelectorAll('.scroll-reveal').forEach(card => scrollObserver.unobserve(card));
-  menuGrid.innerHTML = items.map((item, index) => {
-    const positionInPattern = index % 8;
-    const layoutClass = positionInPattern === 0
-      ? 'menu-card-wide'
-      : positionInPattern === 4 ? 'menu-card-wide menu-card-reverse' : '';
-    return `
-    <article class="menu-card ${layoutClass}" data-product-id="${escapeHtml(item.image)}"
+  menuGrid.innerHTML = items.map(item => `
+    <article class="menu-card" data-product-id="${escapeHtml(item.image)}"
       data-product-name="${escapeHtml(getProductName(item))}">
       <button class="card-media photo-trigger" type="button" data-photo-trigger
         aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}">
-        <img src="${escapeHtml(getProductImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
+        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
           loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.image)}">
         <span class="photo-placeholder" hidden>Foto próximamente</span>
       </button>
@@ -269,8 +481,7 @@ function renderCards() {
         <p>${escapeHtml(getProductDescription(item))}</p>
       </div>
     </article>
-  `;
-  }).join('');
+  `).join('');
   observeScrollReveal(menuGrid.querySelectorAll('.menu-card'));
   applyPhotoEdits();
 }
@@ -318,6 +529,8 @@ function bindPhotoFallback(image) {
 function updatePhotoView(id) {
   const edit = getPhotoEdit(id);
   const src = edit.src || getOriginalImage(id);
+  const item = getAllMenuItems().find(product => product.image === id);
+  const fullSrc = edit.src || (item ? getProductFullImageSource(item) : src);
 
   if (id === 'hero') {
     heroPhoto.style.backgroundImage = edit.removed ? 'none' : `url("${src}")`;
@@ -331,6 +544,7 @@ function updatePhotoView(id) {
       if (container) container.hidden = Boolean(edit.removed);
       if (!edit.removed) {
         if (image.getAttribute('src') !== src) image.src = src;
+        image.dataset.fullImageSrc = fullSrc;
         if (container) bindPhotoFallback(image);
       }
       image.style.objectPosition = `${edit.x}% ${edit.y}%`;
@@ -1112,7 +1326,7 @@ function openPhotoViewer(trigger) {
   const image = trigger.querySelector('img[data-photo-id]');
   if (!image || image.hidden) return;
   lastPhotoTrigger = trigger;
-  photoViewerImage.src = image.currentSrc || image.src;
+  photoViewerImage.src = image.dataset.fullImageSrc || image.currentSrc || image.src;
   photoViewerImage.alt = image.alt;
   photoViewerCaption.textContent = image.alt || trigger.getAttribute('aria-label') || 'Fotografía';
   photoViewer.showModal();
@@ -1251,6 +1465,7 @@ renderFeaturedProducts();
 renderCards();
 renderPhotoEditor();
 initializeScrollAnimations();
+initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
 loadPhotoEdits()
   .then(() => {

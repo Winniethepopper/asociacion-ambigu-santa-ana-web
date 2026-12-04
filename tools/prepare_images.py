@@ -14,12 +14,15 @@ from PIL import Image, ImageFilter, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
 PRODUCTS = ASSETS / "products"
+PRODUCT_SOURCE_DIR = PRODUCTS / "source"
 FRAMED = PRODUCTS / "framed"
 WEB_QUALITY = 95
 MIN_SHORT_SIDE = 768
 MAX_UPSCALE = 3
 MAX_LONG_SIDE = 3840
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+PRODUCT_PREVIEW_SIZE = 768
+PRODUCT_MASTER_SIZE = 3840
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".jfif", ".tif", ".tiff"}
 PRODUCT_RE = re.compile(
     r"\{\s*name:\s*'([^']+)',\s*category:\s*'([^']+)',[^}]*?image:\s*'([^']+)'"
 )
@@ -50,7 +53,10 @@ def source_rank(path: Path) -> tuple[int, int, int, int]:
 
 def preferred_sources(folder: Path) -> dict[str, Path]:
     grouped: dict[str, list[Path]] = defaultdict(list)
-    for path in image_files(folder):
+    candidates = image_files(folder)
+    if folder == PRODUCTS and PRODUCT_SOURCE_DIR.exists():
+        candidates.extend(image_files(PRODUCT_SOURCE_DIR))
+    for path in candidates:
         grouped[path.stem.casefold()].append(path)
     return {
         stem: max(candidates, key=source_rank)
@@ -72,26 +78,39 @@ def product_crop(source: Image.Image, source_path: Path) -> Image.Image:
     return source
 
 
-def prepare_image(source_path: Path, destination: Path, crop_product: bool = False) -> None:
+def prepare_image(
+    source_path: Path,
+    destination: Path,
+    crop_product: bool = False,
+    square_size: int | None = None,
+) -> None:
     with Image.open(source_path) as opened:
         image = ImageOps.exif_transpose(opened)
         image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
         if crop_product:
             image = product_crop(image, source_path)
 
-        longest = max(image.size)
-        shortest = min(image.size)
-        scale = 1.0
-        if shortest < MIN_SHORT_SIDE:
-            scale = min(MAX_UPSCALE, MIN_SHORT_SIDE / shortest)
-        if longest * scale > MAX_LONG_SIDE:
-            scale = MAX_LONG_SIDE / longest
+        if square_size:
+            side = min(image.size)
+            left = (image.width - side) // 2
+            top = (image.height - side) // 2
+            image = image.crop((left, top, left + side, top + side))
+            image = image.resize((square_size, square_size), Image.Resampling.LANCZOS)
+            image = image.filter(ImageFilter.UnsharpMask(radius=0.7, percent=45, threshold=3))
+        else:
+            longest = max(image.size)
+            shortest = min(image.size)
+            scale = 1.0
+            if shortest < MIN_SHORT_SIDE:
+                scale = min(MAX_UPSCALE, MIN_SHORT_SIDE / shortest)
+            if longest * scale > MAX_LONG_SIDE:
+                scale = MAX_LONG_SIDE / longest
 
-        if scale != 1.0:
-            dimensions = (round(image.width * scale), round(image.height * scale))
-            image = image.resize(dimensions, Image.Resampling.LANCZOS)
-            if scale > 1:
-                image = image.filter(ImageFilter.UnsharpMask(radius=0.7, percent=55, threshold=3))
+            if scale != 1.0:
+                dimensions = (round(image.width * scale), round(image.height * scale))
+                image = image.resize(dimensions, Image.Resampling.LANCZOS)
+                if scale > 1:
+                    image = image.filter(ImageFilter.UnsharpMask(radius=0.7, percent=55, threshold=3))
 
         destination.parent.mkdir(parents=True, exist_ok=True)
         image.save(destination, "WEBP", quality=WEB_QUALITY, method=6)
@@ -107,10 +126,13 @@ def project_mappings() -> tuple[dict[str, list[str]], dict[str, str], dict[str, 
     for name, category, image_name in PRODUCT_RE.findall(script):
         stem = Path(image_name).stem
         web_path = f"assets/products/web/{stem}.webp"
+        master_path = f"assets/products/4k/{stem}.webp"
         source = product_sources.get(stem.casefold())
         web_usage[web_path].append(f"{name} ({category})")
+        web_usage[master_path].append(f"{name} ({category})")
         if source:
             web_sources[web_path] = source.relative_to(ROOT).as_posix()
+            web_sources[master_path] = source.relative_to(ROOT).as_posix()
             source_usage[source.relative_to(ROOT).as_posix()].append(name)
 
     hero_match = re.search(r"const heroImage = '([^']+)'", script)
@@ -165,8 +187,8 @@ def build_audit(
 
             relative = path.relative_to(ROOT).as_posix()
             parts = path.parts
-            if "web" in parts:
-                role = "web derivative"
+            if "web" in parts or "4k" in parts:
+                role = "4K square master" if "4k" in parts else "web preview"
                 source_path = web_sources.get(relative, "")
                 if not source_path and path.parent == PRODUCTS / "web":
                     source = product_sources.get(path.stem.casefold())
@@ -204,8 +226,10 @@ def main() -> None:
     processed = 0
     for source in product_sources.values():
         destination = PRODUCTS / "web" / f"{source.stem}.webp"
-        prepare_image(source, destination, crop_product=True)
-        processed += 1
+        master = PRODUCTS / "4k" / f"{source.stem}.webp"
+        prepare_image(source, destination, crop_product=True, square_size=PRODUCT_PREVIEW_SIZE)
+        prepare_image(source, master, crop_product=True, square_size=PRODUCT_MASTER_SIZE)
+        processed += 2
 
     for folder in (ASSETS / "interior", ASSETS / "terrace"):
         for source in image_files(folder):
@@ -220,7 +244,11 @@ def main() -> None:
     web_usage, web_sources, source_usage = project_mappings()
     audited = build_audit(web_usage, web_sources, source_usage)
     print(f"Generated {processed} WebP derivatives from preserved source files.")
-    print(f"Quality: {WEB_QUALITY}; low-resolution upscale capped at {MAX_UPSCALE}x.")
+    print(
+        f"Product previews: {PRODUCT_PREVIEW_SIZE}px square; "
+        f"product masters: {PRODUCT_MASTER_SIZE}px square; WebP quality {WEB_QUALITY}."
+    )
+    print(f"Other photos: low-resolution upscale capped at {MAX_UPSCALE}x.")
     print(f"Audit: image-audit.csv ({audited} image files)")
 
 

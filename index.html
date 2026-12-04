@@ -7,6 +7,7 @@
   <meta name="description" content="Carta digital de la Asociación Ambigú Santa Ana en Linares: tostadas, bocadillos, sándwiches, dulces y bebidas." />
   <meta name="theme-color" content="#111111" />
   <link rel="canonical" href="https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/" />
+  <meta name="google-reviews-endpoint" content="" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
   <meta property="og:title" content="Asociación Ambigú Santa Ana | Carta, platos y contacto" />
@@ -22,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <header class="topbar">
@@ -41,6 +42,9 @@
         <a href="#ubicacion">Ubicación</a>
         <a href="#contacto">Contacto</a>
       </nav>
+      <a class="header-review-link" href="https://g.page/r/CbpIkWOy27GzEAE/review" target="_blank" rel="noopener noreferrer" aria-label="Abrir reseñas y dejar una valoración en Google" title="Reseñas en Google">
+        <span aria-hidden="true">★</span><span class="header-review-label">Valoración</span>
+      </a>
       <button id="settingsButton" class="settings-button" type="button" aria-label="Editar carta y fotografías" aria-controls="photoEditor" aria-expanded="false" title="Editar carta y fotografías">⚙</button>
       <button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menú" aria-controls="mobileNav" aria-expanded="false">☰</button>
     </div>
@@ -193,11 +197,14 @@
     </section>
 
     <section id="ubicacion" class="section location-section">
-      <div class="container location-layout">
-        <div class="location-copy">
-          <div class="eyebrow dark">UBICACIÓN · LINARES</div>
-          <h2>Ven a vernos.</h2>
-          <p>Estamos en Santa Ana, Linares. Consulta el mapa y encuentra cómo llegar.</p>
+      <div class="container">
+        <div class="location-intro">
+          <div class="location-copy">
+            <div class="eyebrow dark">UBICACIÓN · LINARES</div>
+            <h2>Ven a vernos.</h2>
+            <p>Estamos en Santa Ana, Linares. Consulta el mapa y encuentra cómo llegar.</p>
+          </div>
+          <div class="location-details">
           <div class="location-address">
             <span class="info-label">DIRECCIÓN</span>
             <strong>Pl. Julián Jiménez, 4<br>23700 Linares, Jaén</strong>
@@ -205,17 +212,43 @@
           <div class="location-actions">
             <a class="btn btn-dark" href="https://www.google.com/maps/place/El+Rinc%C3%B3n+de+Linares/@38.1063617,-3.6183367,17.38z/data=!4m15!1m8!3m7!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!2sEl+Rinc%C3%B3n+de+Linares!8m2!3d38.1049729!4d-3.6202826!10e1!16s%2Fg%2F11nvlxn8zr!3m5!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!8m2!3d38.1049729!4d-3.6202826!16s%2Fg%2F11nvlxn8zr?entry=ttu&amp;g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer">Localización</a>
             <a class="btn btn-outline-dark" href="tel:614866306">Llamar</a>
-            <a class="btn btn-outline-dark" href="https://g.page/r/CbpIkWOy27GzEAE/review" target="_blank" rel="noopener noreferrer" aria-label="Dejar una reseña en Google">Valoración</a>
+          </div>
           </div>
         </div>
-        <div class="location-map">
-          <iframe
-            src="https://www.google.com/maps?q=38.1049729%2C-3.6202826&amp;z=17&amp;output=embed"
-            title="Mapa de la ubicación compartida en Google Maps, Linares"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            allowfullscreen>
-          </iframe>
+        <div class="location-layout">
+          <div class="location-map">
+            <iframe
+              src="https://www.google.com/maps?q=38.1049729%2C-3.6202826&amp;z=17&amp;output=embed"
+              title="Mapa de la ubicación compartida en Google Maps, Linares"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <aside class="reviews-panel" aria-labelledby="reviewsTitle">
+            <div class="reviews-panel-heading">
+              <div>
+                <span class="reviews-panel-kicker">GOOGLE · OPINIONES</span>
+                <h3 id="reviewsTitle">Reseñas</h3>
+              </div>
+            </div>
+            <div class="reviews-summary">
+              <div class="reviews-count">
+                <strong id="reviewsCount">—</strong>
+                <span>Reseñas totales</span>
+              </div>
+              <div class="reviews-rating">
+                <span id="reviewsStars" class="reviews-stars" role="img" aria-label="Valoración media no disponible">★★★★★</span>
+                <strong id="reviewsAverage" class="reviews-average">—</strong>
+                <span>Valoración media</span>
+              </div>
+            </div>
+            <div class="reviews-feed">
+              <p id="reviewsStatus" class="reviews-status" role="status" aria-live="polite">Cargando reseñas...</p>
+              <ul id="reviewsList" class="reviews-list" aria-label="Reseñas recientes"></ul>
+            </div>
+            <a class="reviews-all-link" href="https://g.page/r/CbpIkWOy27GzEAE/review" target="_blank" rel="noopener noreferrer">Ver todas las reseñas</a>
+          </aside>
         </div>
       </div>
     </section>
@@ -361,6 +394,6 @@
     </div>
   </aside>
 
-  <script src="script.js?v=14"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
