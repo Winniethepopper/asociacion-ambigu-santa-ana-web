@@ -3,8 +3,6 @@
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const topbar = document.querySelector('.topbar');
-  const hero = document.querySelector('.hero');
-  const stage = document.querySelector('.hero-stage');
   const navLinks = [...document.querySelectorAll('.desktop-nav a, .mobile-nav a, .mobile-bottom-nav a[href^="#"]')];
   const sections = ['inicio', 'carta', 'especialidades', 'espacio', 'opiniones', 'ubicacion', 'contacto']
     .map(id => document.getElementById(id));
@@ -57,44 +55,94 @@
     if (card) list.scrollBy({ left: Number(button.dataset.reviewStep) * (card.offsetWidth + 22), behavior: reduced ? 'auto' : 'smooth' });
   }));
 
-  // Los platos flotantes de la portada llevan a su producto en la carta
-  document.querySelectorAll('[data-plate]').forEach(plate => plate.addEventListener('click', event => {
-    const card = [...document.querySelectorAll('.menu-card')].find(item => item.dataset.productId === plate.dataset.plate);
-    if (!card) return;
-    event.preventDefault();
-    card.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-    card.querySelector('button').focus({ preventScroll: true });
-  }));
-
-  if (reduced) return;
-
-  // Portada cinematográfica: el scroll transforma la composición y lleva a la carta
-  const cinematicQuery = window.matchMedia('(min-height: 560px)');
-  const clamp = value => Math.min(1, Math.max(0, value));
-  const next = hero.querySelector('.hero-next');
-  function updateHero() {
-    const on = cinematicQuery.matches;
-    hero.classList.toggle('is-cinematic', on);
-    const travel = hero.offsetHeight - window.innerHeight;
-    const progress = on && travel > 0 ? clamp(-hero.getBoundingClientRect().top / travel) : 0;
-    const entrance = clamp((progress - .18) / .62);
-    hero.style.setProperty('--p', progress.toFixed(4));
-    hero.style.setProperty('--e', (entrance * entrance * (3 - 2 * entrance)).toFixed(4));
-    hero.style.setProperty('--out', clamp(1 - progress / .2).toFixed(3));
-    hero.style.setProperty('--cta', clamp((progress - .72) / .16).toFixed(3));
-    const atEnd = on && progress > .75;
-    hero.classList.toggle('is-end', atEnd);
-    next.tabIndex = atEnd ? 0 : -1;
-  }
-  let heroQueued = false;
-  const queueHero = () => {
-    if (heroQueued) return;
-    heroQueued = true;
-    requestAnimationFrame(() => { heroQueued = false; updateHero(); });
+  // La portada de la derecha es una copia de la izquierda
+  const opening = document.querySelector('.opening');
+  const sticky = opening.querySelector('.opening-sticky');
+  const inner = opening.querySelector('.board-inner');
+  const left = opening.querySelector('.door-left');
+  const photo = document.getElementById('heroPhoto');
+  const right = left.cloneNode(true);
+  right.className = 'door door-right';
+  right.setAttribute('aria-hidden', 'true');
+  right.inert = true;
+  right.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+  const syncCover = () => {
+    right.querySelector('.hero-photo').style.cssText = photo.style.cssText;
+    opening.querySelectorAll('.cover-blur').forEach(blur => { blur.style.backgroundImage = photo.style.backgroundImage; });
   };
-  window.addEventListener('scroll', queueHero, { passive: true });
-  window.addEventListener('resize', queueHero);
-  updateHero();
+
+  const clamp = value => Math.min(1, Math.max(0, value));
+  let distance = 1;
+  function updateOpening() {
+    if (!opening.classList.contains('is-live')) return;
+    const scrolled = Math.max(0, -opening.getBoundingClientRect().top);
+    const open = clamp(scrolled / distance);
+    const extra = Math.max(0, inner.scrollHeight - sticky.clientHeight + 84);
+    opening.style.setProperty('--o', (open * open * (3 - 2 * open)).toFixed(4));
+    opening.style.setProperty('--lift', Math.min(extra, Math.max(0, scrolled - distance)).toFixed(0));
+    opening.classList.toggle('is-open', open >= .999);
+    left.inert = open > .6;
+    opening.querySelector('.board').inert = open < .5;
+  }
+  function measureOpening() {
+    if (!opening.classList.contains('is-live')) return;
+    distance = window.innerHeight * .9;
+    const extra = Math.max(0, inner.scrollHeight - sticky.clientHeight + 84);
+    opening.style.height = `${sticky.clientHeight + distance + extra}px`;
+    updateOpening();
+  }
+
+  document.querySelector('[data-open-doors]').addEventListener('click', event => {
+    if (reduced) return;
+    event.preventDefault();
+    window.scrollTo({ top: distance + 2, behavior: 'smooth' });
+  });
+
+  // Carta completa: cada producto abre su ficha (lo gestiona script.js)
+  const ribbon = document.getElementById('ribbonTrack');
+  const fillRibbon = () => {
+    const names = [...document.querySelectorAll('.board-name')].map(element => element.textContent);
+    ribbon.textContent = names.concat(names).join('  ✦  ');
+  };
+  fillRibbon();
+  new MutationObserver(() => { fillRibbon(); measureOpening(); }).observe(document.getElementById('boardList'), { childList: true });
+
+  if (reduced) { syncCover(); new MutationObserver(syncCover).observe(photo, { attributes: true }); return; }
+
+  sticky.append(right);
+  opening.classList.add('is-live');
+  document.documentElement.classList.add('live3d');
+  syncCover();
+  new MutationObserver(syncCover).observe(photo, { attributes: true });
+
+  // Todo lo demás entra en 3D según avanza el scroll
+  const targets = '.section h2, .featured-heading h3, .menu-card, .specialty-grid .featured-card, .terrace-photo, .reviews-summary, .location-map, .location-details';
+  function update3d() {
+    const viewport = window.innerHeight;
+    document.querySelectorAll(targets).forEach((element, index) => {
+      const box = element.getBoundingClientRect();
+      if (box.top > viewport * 1.3 || box.bottom < -viewport * .3) return;
+      element.classList.add('d3');
+      const delay = element.classList.contains('menu-card') ? (box.left / window.innerWidth) * 90 : 0;
+      element.style.setProperty('--in', clamp((viewport - box.top - delay) / (viewport * .38)).toFixed(3));
+      element.style.setProperty('--dir', index % 2 ? 1 : -1);
+    });
+    const band = ribbon.parentElement.getBoundingClientRect();
+    if (band.top < viewport && band.bottom > 0) ribbon.style.setProperty('--slide', ((viewport - band.top) * .7).toFixed(0));
+  }
+  let frameQueued = false;
+  const queueFrame = () => {
+    if (frameQueued) return;
+    frameQueued = true;
+    requestAnimationFrame(() => { frameQueued = false; updateOpening(); update3d(); });
+  };
+  window.addEventListener('scroll', queueFrame, { passive: true });
+  window.addEventListener('resize', () => { measureOpening(); queueFrame(); });
+  new MutationObserver(queueFrame).observe(document.getElementById('menuGrid'), { childList: true });
+  window.addEventListener('load', measureOpening);
+  document.fonts?.ready.then(measureOpening);
+  measureOpening();
+  update3d();
 
   // Carrusel de reseñas: avanza solo mientras nadie lo está leyendo
   const reviewList = document.getElementById('reviewsList');
@@ -107,17 +155,6 @@
   }, 7000);
 
   if (finePointer) {
-    hero.addEventListener('pointermove', event => {
-      const x = event.clientX / window.innerWidth - .5;
-      const y = event.clientY / window.innerHeight - .5;
-      stage.style.setProperty('--px', x.toFixed(3));
-      stage.style.setProperty('--py', y.toFixed(3));
-      stage.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
-      stage.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
-      hero.style.setProperty('--lx', `${(x + .5) * 100}%`);
-      hero.style.setProperty('--ly', `${(y + .5) * 100}%`);
-    });
-
     // Inclinación e iluminación de tarjetas (delegado: sirve también para tarjetas nuevas)
     let tilted = null;
     const release = () => {
@@ -139,49 +176,4 @@
       card.style.setProperty('--ry', `${(x - .5) * 7}deg`);
     }, { passive: true });
   }
-
-  // Ascuas en la portada: canvas ligero, solo mientras se ve
-  const canvas = document.getElementById('heroEmbers');
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  const count = window.innerWidth < 700 ? 22 : 55;
-  const embers = Array.from({ length: count }, () => ({
-    x: Math.random(), y: Math.random(), z: Math.random() * .85 + .15, phase: Math.random() * 6.3
-  }));
-  let width = 0;
-  let height = 0;
-  let frame = 0;
-  let visible = true;
-  const resize = () => {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  };
-  const draw = time => {
-    context.clearRect(0, 0, width, height);
-    embers.forEach(ember => {
-      ember.y -= .00045 * ember.z;
-      if (ember.y < -.02) { ember.y = 1.02; ember.x = Math.random(); }
-      const x = ember.x * width + Math.sin(time / 1700 + ember.phase) * 18 * ember.z;
-      context.fillStyle = `rgba(240, 170, 90, ${.12 + ember.z * .42})`;
-      context.beginPath();
-      context.arc(x, ember.y * height, ember.z * 2.3, 0, Math.PI * 2);
-      context.fill();
-    });
-    frame = requestAnimationFrame(draw);
-  };
-  const update = () => {
-    cancelAnimationFrame(frame);
-    if (visible && !document.hidden) frame = requestAnimationFrame(draw);
-  };
-  resize();
-  window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', update);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }).observe(hero);
-  }
-  update();
 })();

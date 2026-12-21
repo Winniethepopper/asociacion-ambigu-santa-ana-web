@@ -22,9 +22,9 @@
   <link rel="preload" as="image" type="image/avif" href="assets/cover/web/hero-santa-ana.avif" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=33" />
-  <link rel="stylesheet" href="editor.css?v=33" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="editor.css?v=40" />
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","alternateName":"El Rincón de Linares","url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -67,27 +67,36 @@
   </header>
 
   <main id="inicio">
-    <section class="hero">
-      <div class="hero-sticky">
-      <canvas id="heroEmbers" class="hero-embers" aria-hidden="true"></canvas>
-      <div class="container hero-layout">
-      <div class="hero-content">
-        <div class="eyebrow">LINARES · JAÉN</div>
-        <h1 id="heroTitle">Asociación<br>Ambigú<br><span>Santa Ana</span></h1>
-        <p>Tostadas, bocadillos, sándwiches, dulces y bebidas.</p>
-        <div class="hero-actions">
-          <a class="btn btn-light" href="#carta">Descubrir nuestra carta</a>
-          <a class="btn btn-outline-light" href="#ubicacion">Cómo llegar</a>
+    <section class="opening" id="portada">
+      <div class="opening-sticky">
+        <div class="board">
+          <div class="board-inner">
+            <h2 class="board-title">La carta</h2>
+            <p class="board-sub">Para desayunar, compartir y disfrutar.</p>
+            <div id="boardList" class="board-cols"></div>
+            <a class="btn btn-light" href="#carta">Ver la carta con fotografías</a>
+          </div>
         </div>
-      </div>
-        <div class="hero-stage">
-          <div class="hero-board"><div id="heroPhoto" class="hero-photo" role="img" aria-label="Imagen de portada de la Asociación Ambigú Santa Ana"></div></div>
-          <a class="hero-dish" href="#carta" data-plate="bocadillo-tortilla-patatas.jpg" aria-label="Ver en la carta: Caliente de tortilla de patatas"><img src="assets/hero/bocadillo-tortilla-patatas.webp" alt="" width="1100" height="850" fetchpriority="high"></a>
-          <a class="plate plate-b" href="#carta" data-plate="gofre.jpg" aria-label="Ver en la carta: Gofre"><img src="assets/products/web-sm/gofre.webp" alt="" width="600" height="600" decoding="async"></a>
-          <a class="plate plate-c" href="#carta" data-plate="tostada-jamon-serrano-queso.jpg" aria-label="Ver en la carta: Gratinada de jamón serrano y queso"><img src="assets/products/web-sm/tostada-jamon-serrano-queso.webp" alt="" width="600" height="600" decoding="async"></a>
+        <div class="door door-left">
+          <div class="door-face">
+            <div class="cover">
+              <div class="cover-blur" aria-hidden="true"></div>
+              <div id="heroPhoto" class="hero-photo" role="img" aria-label="Imagen de portada de la Asociación Ambigú Santa Ana"></div>
+            </div>
+            <div class="cover-band">
+              <div>
+                <div class="eyebrow">LINARES · JAÉN</div>
+                <h1 id="heroTitle">Asociación Ambigú <span>Santa Ana</span></h1>
+                <p>Tostadas, bocadillos, sándwiches, dulces y bebidas.</p>
+              </div>
+              <div class="hero-actions">
+                <a class="btn btn-light" href="#carta" data-open-doors>Descubrir nuestra carta</a>
+                <a class="btn btn-outline-light" href="#ubicacion">Cómo llegar</a>
+              </div>
+              <span class="scroll-hint" aria-hidden="true">Desliza para abrir</span>
+            </div>
+          </div>
         </div>
-      </div>
-        <a class="btn btn-light hero-next" href="#carta" tabindex="-1">Descubrir nuestra carta</a>
       </div>
     </section>
 
@@ -173,6 +182,8 @@
         <div id="specialtyGrid" class="specialty-grid"></div>
       </div>
     </section>
+
+    <div class="ribbon" aria-hidden="true"><div id="ribbonTrack"></div></div>
 
     <section id="espacio" class="space-intro">
       <div class="container">
@@ -519,7 +530,7 @@
     </div>
   </aside>
 
-  <script src="script.js?v=33"></script>
-  <script src="experience.js?v=33"></script>
+  <script src="script.js?v=40"></script>
+  <script src="experience.js?v=40"></script>
 </body>
 </html>

@@ -711,7 +711,26 @@ function renderCards() {
     </article>
   `).join('');
   observeScrollReveal(menuGrid.querySelectorAll('.menu-card'));
+  renderBoard();
   applyPhotoEdits();
+}
+
+// Carta completa (la que aparece al abrirse la portada); no depende de los filtros
+function renderBoard() {
+  const items = getOrderedMenuItems().filter(isProductVisible);
+  const groups = getMenuCategories()
+    .map(category => [category, items.filter(item => getProductCategory(item) === category)])
+    .filter(([, list]) => list.length);
+  document.getElementById('boardList').innerHTML = groups.map(([category, list], index) => `
+    <div class="board-group" style="--i:${index + 1}">
+      <h3>${escapeHtml(category)}</h3>
+      ${list.map(item => `
+        <button class="board-item" type="button" data-photo-trigger>
+          <span class="board-thumb"><img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}" width="46" height="46" loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.image)}"></span>
+          <span class="board-name">${escapeHtml(getProductName(item))}</span>
+          <span class="board-price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
+        </button>`).join('')}
+    </div>`).join('');
 }
 
 function resetMenuFilters() {
@@ -1718,7 +1737,7 @@ function showInViewer(trigger) {
 function openPhotoViewer(trigger) {
   if (!showInViewer(trigger)) return;
   lastPhotoTrigger = trigger;
-  const group = trigger.closest('#menuGrid, #specialtyGrid, .featured-track, .terrace-gallery, #weeklyMenuImages');
+  const group = trigger.closest('#boardList, #menuGrid, #specialtyGrid, .featured-track, .terrace-gallery, #weeklyMenuImages');
   viewerTriggers = group ? [...group.querySelectorAll('[data-photo-trigger]')].filter(element => !element.querySelector('img')?.hidden) : [trigger];
   viewerIndex = viewerTriggers.indexOf(trigger);
   photoViewer.querySelectorAll('[data-viewer-step]').forEach(button => { button.hidden = viewerTriggers.length < 2; });
@@ -1886,7 +1905,6 @@ renderFeaturedProducts();
 renderCards();
 renderPhotoEditor();
 renderWeeklyMenu();
-initializeScrollAnimations();
 initializeFeaturedCarousel();
 initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
