@@ -2,7 +2,7 @@
 // la seguridad la ponen las reglas de supabase/setup.sql. NUNCA pongas aquí contraseñas
 // ni la clave "service_role". La contraseña del panel solo existe dentro de Supabase.
 window.SANTA_ANA_CONFIG = {
-  supabaseUrl: 'ELRINCONDELINARES',      // p. ej. https://abcdefgh.supabase.co
-  supabaseKey: 'MATAHARI1972',      // clave anon / publishable
+  supabaseUrl: '',      // p. ej. https://abcdefgh.supabase.co
+  supabaseKey: '',      // clave anon / publishable
   loginDomain: 'ambigu.app' // el usuario ELRINCONDELINARES entra como elrincondelinares@ambigu.app
 };
