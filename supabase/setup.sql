@@ -1,0 +1,46 @@
+-- Ejecuta este archivo entero en Supabase: SQL Editor > New query > Run.
+-- Si tu usuario administrador usa otro correo, cámbialo en la función es_admin().
+
+create or replace function public.es_admin() returns boolean
+language sql stable as $$
+  select coalesce(auth.jwt() ->> 'email', '') = 'elrincondelinares@ambigu.app'
+$$;
+
+create table if not exists public.contenido (
+  id int primary key check (id = 1),
+  datos jsonb not null default '{}',
+  version int not null default 0,
+  actualizado timestamptz not null default now(),
+  check (octet_length(datos::text) < 600000)
+);
+insert into public.contenido (id) values (1) on conflict do nothing;
+
+create table if not exists public.historial (
+  id bigserial primary key,
+  creado timestamptz not null default now(),
+  cambios jsonb not null,
+  datos jsonb not null,
+  check (octet_length(datos::text) < 600000)
+);
+
+alter table public.contenido enable row level security;
+alter table public.historial enable row level security;
+
+drop policy if exists "leer contenido" on public.contenido;
+drop policy if exists "editar contenido" on public.contenido;
+drop policy if exists "leer historial" on public.historial;
+drop policy if exists "crear historial" on public.historial;
+create policy "leer contenido" on public.contenido for select to anon, authenticated using (true);
+create policy "editar contenido" on public.contenido for update to authenticated using (public.es_admin()) with check (public.es_admin());
+create policy "leer historial" on public.historial for select to authenticated using (public.es_admin());
+create policy "crear historial" on public.historial for insert to authenticated with check (public.es_admin());
+
+-- Imágenes: lectura pública, escritura solo del administrador
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('web', 'web', true, 5242880, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do update set public = true, file_size_limit = 5242880;
+
+drop policy if exists "subir imagenes" on storage.objects;
+drop policy if exists "borrar imagenes" on storage.objects;
+create policy "subir imagenes" on storage.objects for insert to authenticated with check (bucket_id = 'web' and public.es_admin());
+create policy "borrar imagenes" on storage.objects for delete to authenticated using (bucket_id = 'web' and public.es_admin());

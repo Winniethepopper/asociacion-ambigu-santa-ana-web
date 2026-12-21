@@ -1,22 +1,6 @@
 /* Capa visual: profundidad, parallax y navegación. La carta funciona sin este archivo. */
 (() => {
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let motionChoice = false;
-  try { motionChoice = localStorage.getItem('santa-ana-motion') === 'on'; } catch { /* sin almacenamiento */ }
-  const reduced = prefersReduced && !motionChoice;
-  if (!reduced) document.documentElement.classList.add('motion-on');
-  else {
-    // El dispositivo pide menos movimiento: se respeta, pero se puede activar a mano
-    const enable = document.createElement('button');
-    enable.type = 'button';
-    enable.className = 'motion-toggle';
-    enable.textContent = '▶ Activar animaciones';
-    enable.addEventListener('click', () => {
-      try { localStorage.setItem('santa-ana-motion', 'on'); } catch { return; }
-      window.location.reload();
-    });
-    document.body.append(enable);
-  }
+  document.documentElement.classList.add('motion-on');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const topbar = document.querySelector('.topbar');
   const navLinks = [...document.querySelectorAll('.desktop-nav a, .mobile-nav a, .mobile-bottom-nav a[href^="#"]')];
@@ -40,7 +24,6 @@
       if (link.getAttribute('href') === `#${current}`) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
-    if (reduced) return;
     galleryImages.forEach(image => {
       const box = image.parentElement.getBoundingClientRect();
       if (box.bottom < 0 || box.top > window.innerHeight) return;
@@ -68,7 +51,7 @@
   document.querySelectorAll('[data-review-step]').forEach(button => button.addEventListener('click', () => {
     const list = document.getElementById('reviewsList');
     const card = list.firstElementChild;
-    if (card) list.scrollBy({ left: Number(button.dataset.reviewStep) * (card.offsetWidth + 22), behavior: reduced ? 'auto' : 'smooth' });
+    if (card) list.scrollBy({ left: Number(button.dataset.reviewStep) * (card.offsetWidth + 22), behavior: 'smooth' });
   }));
 
   // La portada de la derecha es una copia de la izquierda
@@ -83,10 +66,23 @@
   right.inert = true;
   right.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
   const syncCover = () => {
-    right.querySelector('.hero-photo').style.cssText = photo.style.cssText;
+    // Textos, logo o foto pueden cambiar al publicar: la copia se rehace
+    const face = left.firstElementChild.cloneNode(true);
+    face.querySelectorAll('[id]').forEach(element => {
+      if (element.classList.contains('hero-photo')) element.style.cssText = photo.style.cssText;
+      element.removeAttribute('id');
+    });
+    right.replaceChildren(face);
     opening.querySelectorAll('.cover-blur').forEach(blur => { blur.style.backgroundImage = photo.style.backgroundImage; });
   };
-
+  const watchCover = () => {
+    let waiting = false;
+    new MutationObserver(records => {
+      if (waiting || records.every(record => record.target === left || record.target.classList?.contains('cover-blur'))) return;
+      waiting = true;
+      requestAnimationFrame(() => { waiting = false; syncCover(); });
+    }).observe(left, { attributes: true, childList: true, characterData: true, subtree: true });
+  };
   const clamp = value => Math.min(1, Math.max(0, value));
   let distance = 1;
   function updateOpening() {
@@ -109,7 +105,6 @@
   }
 
   document.querySelector('[data-open-doors]').addEventListener('click', event => {
-    if (reduced) return;
     event.preventDefault();
     window.scrollTo({ top: distance + 2, behavior: 'smooth' });
   });
@@ -123,13 +118,11 @@
   fillRibbon();
   new MutationObserver(() => { fillRibbon(); measureOpening(); }).observe(document.getElementById('boardList'), { childList: true });
 
-  if (reduced) { syncCover(); new MutationObserver(syncCover).observe(photo, { attributes: true }); return; }
-
   sticky.append(right);
   opening.classList.add('is-live');
   document.documentElement.classList.add('live3d');
   syncCover();
-  new MutationObserver(syncCover).observe(photo, { attributes: true });
+  watchCover();
 
   // Todo lo demás entra en 3D según avanza el scroll
   const targets = '.section h2, .featured-heading h3, .menu-card, .specialty-grid .featured-card, .terrace-photo, .reviews-summary, .location-map, .location-details';

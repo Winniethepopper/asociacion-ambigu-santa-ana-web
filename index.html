@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=42" />
-  <link rel="stylesheet" href="editor.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=50" />
+  <link rel="stylesheet" href="admin.css?v=50" />
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","alternateName":"El Rincón de Linares","url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -36,33 +36,35 @@
       <a class="brand" href="#inicio" aria-label="Asociación Ambigú Santa Ana">
         <span class="brand-mark">AS</span>
         <span>
-          <strong>ASOCIACIÓN</strong>
-          <b>AMBIGÚ SANTA ANA</b>
+          <strong data-t="brand1">ASOCIACIÓN</strong>
+          <b data-t="brand2">AMBIGÚ SANTA ANA</b>
         </span>
       </a>
       <nav class="desktop-nav" aria-label="Navegación principal">
-        <a href="#inicio">Inicio</a>
-        <a href="#carta">Carta</a>
-        <a href="#especialidades">Especialidades</a>
-        <a href="#espacio">Nuestro espacio</a>
-        <a href="#opiniones">Opiniones</a>
-        <a href="#ubicacion">Ubicación</a>
-        <a href="#contacto">Contacto</a>
+        <a href="#inicio" data-t="nav-inicio">Inicio</a>
+        <a href="#carta" data-t="nav-carta">Carta</a>
+        <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
+        <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
+        <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
+        <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
+        <a href="#contacto" data-t="nav-contacto">Contacto</a>
       </nav>
       <a class="header-review-link" href="https://g.page/r/CbpIkWOy27GzEAE/review" target="_blank" rel="noopener noreferrer" aria-label="Abrir reseñas y dejar una valoración en Google" title="Reseñas en Google">
         <span aria-hidden="true">★</span><span class="header-review-label">Valoración</span>
       </a>
-      <button id="settingsButton" class="settings-button" type="button" aria-label="Editar carta y fotografías" aria-controls="photoEditor" aria-expanded="false" title="Editar carta y fotografías">⚙</button>
       <button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menú" aria-controls="mobileNav" aria-expanded="false">☰</button>
+      <button id="adminGear" class="admin-gear" type="button" aria-label="Acceso restringido">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
     <div id="mobileNav" class="mobile-nav container">
-      <a href="#inicio">Inicio</a>
-      <a href="#carta">Carta</a>
-      <a href="#especialidades">Especialidades</a>
-      <a href="#espacio">Nuestro espacio</a>
-      <a href="#opiniones">Opiniones</a>
-      <a href="#ubicacion">Ubicación</a>
-      <a href="#contacto">Contacto</a>
+      <a href="#inicio" data-t="nav-inicio">Inicio</a>
+      <a href="#carta" data-t="nav-carta">Carta</a>
+      <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
+      <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
+      <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
+      <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
+      <a href="#contacto" data-t="nav-contacto">Contacto</a>
     </div>
   </header>
 
@@ -71,8 +73,8 @@
       <div class="opening-sticky">
         <div class="board">
           <div class="board-inner">
-            <h2 class="board-title">La carta</h2>
-            <p class="board-sub">Para desayunar, compartir y disfrutar.</p>
+            <h2 class="board-title" data-t="menu-title">La carta</h2>
+            <p class="board-sub" data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
             <div id="boardList" class="board-cols"></div>
             <a class="btn btn-light" href="#carta">Ver la carta con fotografías</a>
           </div>
@@ -85,13 +87,13 @@
             </div>
             <div class="cover-band">
               <div>
-                <div class="eyebrow">LINARES · JAÉN</div>
-                <h1 id="heroTitle">Asociación Ambigú <span>Santa Ana</span></h1>
-                <p>Tostadas, bocadillos, sándwiches, dulces y bebidas.</p>
+                <div class="eyebrow" data-t="hero-place">LINARES · JAÉN</div>
+                <h1 id="heroTitle"><span data-t="title1">Asociación Ambigú</span> <span class="gold" data-t="title2">Santa Ana</span></h1>
+                <p data-t="hero-text">Tostadas, bocadillos, sándwiches, dulces y bebidas.</p>
               </div>
               <div class="hero-actions">
-                <a class="btn btn-light" href="#carta" data-open-doors>Descubrir nuestra carta</a>
-                <a class="btn btn-outline-light" href="#ubicacion">Cómo llegar</a>
+                <a class="btn btn-light" href="#carta" data-open-doors data-t="btn-menu">Descubrir nuestra carta</a>
+                <a class="btn btn-outline-light" href="#ubicacion" data-t="btn-directions">Cómo llegar</a>
               </div>
               <span class="scroll-hint" aria-hidden="true">Desliza para abrir</span>
             </div>
@@ -99,6 +101,8 @@
         </div>
       </div>
     </section>
+
+    <p class="promo-bar" data-t="promo" data-optional hidden></p>
 
     <section id="menu-semanal" hidden class="weekly-menu-section" aria-labelledby="weeklyMenuTitle">
       <div class="container">
@@ -122,8 +126,8 @@
         <div class="menu-intro">
           <div>
             <div class="eyebrow dark">ASOCIACIÓN AMBIGÚ · LINARES</div>
-            <h2>La carta</h2>
-            <p>Para desayunar, compartir y disfrutar.</p>
+            <h2 data-t="menu-title">La carta</h2>
+            <p data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
           </div>
         </div>
         <div class="category-nav" id="categoryNav" role="group" aria-label="Categorías de la carta"></div>
@@ -176,8 +180,8 @@
       <div class="container">
         <div class="specialty-heading">
           <div class="eyebrow dark">UNA SELECCIÓN DE LA CASA</div>
-          <h2 id="specialtyTitle">Nuestras especialidades</h2>
-          <p>Una mirada a algunos productos de la carta.</p>
+          <h2 id="specialtyTitle" data-t="specialty-title">Nuestras especialidades</h2>
+          <p data-t="specialty-text">Una mirada a algunos productos de la carta.</p>
         </div>
         <div id="specialtyGrid" class="specialty-grid"></div>
       </div>
@@ -188,7 +192,8 @@
     <section id="espacio" class="space-intro">
       <div class="container">
         <div class="eyebrow dark">ASOCIACIÓN AMBIGÚ · LINARES</div>
-        <h2>Más que una carta</h2>
+        <h2 data-t="space-title">Más que una carta</h2>
+        <p class="about-text" data-t="about" data-optional hidden></p>
       </div>
     </section>
 
@@ -196,8 +201,8 @@
       <div class="container">
         <div class="terrace-heading">
           <div class="eyebrow dark">ESPACIO INTERIOR</div>
-          <h2>El comedor</h2>
-          <p>Un espacio para sentarse, compartir y disfrutar de la carta en Santa Ana.</p>
+          <h2 data-t="dining-title">El comedor</h2>
+          <p data-t="dining-text">Un espacio para sentarse, compartir y disfrutar de la carta en Santa Ana.</p>
         </div>
         <div class="terrace-gallery interior-gallery" aria-label="Fotos del comedor interior">
           <figure class="terrace-photo">
@@ -232,8 +237,8 @@
       <div class="container">
         <div class="terrace-heading">
           <div class="eyebrow dark">AL AIRE LIBRE</div>
-          <h2>Terraza de verano</h2>
-          <p>Nuestra zona exterior, a la sombra de los naranjos, para disfrutar de Santa Ana.</p>
+          <h2 data-t="terrace-title">Terraza de verano</h2>
+          <p data-t="terrace-text">Nuestra zona exterior, a la sombra de los naranjos, para disfrutar de Santa Ana.</p>
         </div>
         <div class="terrace-gallery" aria-label="Fotos de la terraza de verano">
           <figure class="terrace-photo">
@@ -273,8 +278,8 @@
                 <span>Reseñas totales</span>
               </div>
               <div class="reviews-views">
-                <strong>9.600</strong>
-                <span>Visualizaciones en Google (jul–dic 2026)</span>
+                <strong id="viewsCount">9.600</strong>
+                <span id="viewsLabel">Visualizaciones en Google (jul–dic 2026)</span>
               </div>
               <div class="reviews-rating">
                 <span id="reviewsStars" class="reviews-stars" role="img" aria-label="Valoración media de 5,0 sobre 5" style="--review-fill: 100%">★★★★★</span>
@@ -310,17 +315,19 @@
         <div class="location-intro">
           <div class="location-copy">
             <div class="eyebrow dark">UBICACIÓN · LINARES</div>
-            <h2>Ven a vernos.</h2>
-            <p>Estamos en Santa Ana, Linares. Consulta el mapa y encuentra cómo llegar.</p>
+            <h2 data-t="location-title">Ven a vernos.</h2>
+            <p data-t="location-text">Estamos en Santa Ana, Linares. Consulta el mapa y encuentra cómo llegar.</p>
           </div>
           <div class="location-details">
           <div class="location-address">
             <span class="info-label">DIRECCIÓN</span>
-            <strong>Pl. Julián Jiménez, 4<br>23700 Linares, Jaén</strong>
+            <strong class="pre-line" data-t="address">Pl. Julián Jiménez, 4
+23700 Linares, Jaén</strong>
+            <p class="hours pre-line" data-t="hours" data-optional hidden></p>
           </div>
           <div class="location-actions">
-            <a class="btn btn-dark" href="https://www.google.com/maps/place/El+Rinc%C3%B3n+de+Linares/@38.1063617,-3.6183367,17.38z/data=!4m15!1m8!3m7!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!2sEl+Rinc%C3%B3n+de+Linares!8m2!3d38.1049729!4d-3.6202826!10e1!16s%2Fg%2F11nvlxn8zr!3m5!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!8m2!3d38.1049729!4d-3.6202826!16s%2Fg%2F11nvlxn8zr?entry=ttu&amp;g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer">Localización</a>
-            <a class="btn btn-outline-dark" href="tel:614866306">Llamar</a>
+            <a class="btn btn-dark" href="https://www.google.com/maps/place/El+Rinc%C3%B3n+de+Linares/@38.1063617,-3.6183367,17.38z/data=!4m15!1m8!3m7!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!2sEl+Rinc%C3%B3n+de+Linares!8m2!3d38.1049729!4d-3.6202826!10e1!16s%2Fg%2F11nvlxn8zr!3m5!1s0xd6e9b194e488519:0xb3b1dbb2639148ba!8m2!3d38.1049729!4d-3.6202826!16s%2Fg%2F11nvlxn8zr?entry=ttu&amp;g_ep=EgoyMDI2MTExOC4xIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer" data-t="btn-location">Localización</a>
+            <a class="btn btn-outline-dark" href="tel:614866306" data-t="btn-call">Llamar</a>
           </div>
           </div>
         </div>
@@ -342,20 +349,26 @@
   <footer id="contacto" class="footer">
     <div class="container footer-grid">
       <div>
-        <div class="footer-brand">ASOCIACIÓN AMBIGÚ SANTA ANA</div>
+        <div class="footer-brand" data-t="footer-brand">ASOCIACIÓN AMBIGÚ SANTA ANA</div>
         <p>LINARES · JAÉN</p>
         <div class="footer-contact">
           <span>Teléfono</span>
-          <a href="tel:614866306">614 866 306</a>
+          <a href="tel:614866306" data-t="phone">614 866 306</a>
+        </div>
+        <div id="socialLinks" class="social-links" hidden>
+          <a data-social="instagram" target="_blank" rel="noopener noreferrer" hidden>Instagram</a>
+          <a data-social="facebook" target="_blank" rel="noopener noreferrer" hidden>Facebook</a>
+          <a data-social="tiktok" target="_blank" rel="noopener noreferrer" hidden>TikTok</a>
+          <a data-social="whatsapp" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a>
         </div>
       </div>
       <div class="footer-links">
-        <a href="#carta">Carta</a>
-        <a href="#especialidades">Especialidades</a>
-        <a href="#espacio">Nuestro espacio</a>
-        <a href="#opiniones">Opiniones</a>
-        <a href="#ubicacion">Ubicación</a>
-        <a href="#contacto">Contacto</a>
+        <a href="#carta" data-t="nav-carta">Carta</a>
+        <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
+        <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
+        <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
+        <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
+        <a href="#contacto" data-t="nav-contacto">Contacto</a>
         <a href="#inicio">Volver arriba ↑</a>
       </div>
     </div>
@@ -393,144 +406,9 @@
     </div>
   </dialog>
 
-  <div id="editorBackdrop" class="editor-backdrop" hidden></div>
-  <aside id="photoEditor" class="photo-editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle" aria-hidden="true">
-    <div class="editor-heading">
-      <div>
-        <div class="eyebrow dark">PERSONALIZA LA CARTA</div>
-        <h2 id="editorTitle">Editar carta y fotografías</h2>
-        <p>Organiza productos, categorías y fotos. Los cambios se guardan en este navegador.</p>
-      </div>
-      <button id="closeEditor" class="editor-close" type="button" aria-label="Cerrar editor">×</button>
-    </div>
-    <div id="editorStatus" class="editor-status" role="status" aria-live="polite"></div>
-    <div class="editor-scroll">
-      <section class="editor-section" aria-labelledby="heroPhotoTitle">
-        <h3 id="heroPhotoTitle">Imagen de portada</h3>
-        <div id="heroPhotoEditor"></div>
-      </section>
-      <section class="editor-section" aria-labelledby="weeklyMenuEditorTitle">
-        <h3 id="weeklyMenuEditorTitle">Menú de la semana</h3>
-        <div class="weekly-menu-editor-fields">
-          <label class="editor-visibility"><input id="weeklyMenuVisible" type="checkbox"><span>Mostrar el menú en la web</span></label>
-          <label class="editor-select-label" for="weeklyMenuHeading">
-            <span>Título en grande</span>
-            <input id="weeklyMenuHeading" type="text" maxlength="80" autocomplete="off">
-          </label>
-          <label class="editor-select-label" for="weeklyMenuDate">
-            <span>Titular o fecha</span>
-            <input id="weeklyMenuDate" type="text" maxlength="80" autocomplete="off">
-          </label>
-          <label class="editor-select-label" for="weeklyMenuText">
-            <span>Aviso y horarios</span>
-            <textarea id="weeklyMenuText" maxlength="600" rows="4"></textarea>
-          </label>
-          <div id="weeklyMenuImageEditor" class="weekly-menu-image-editor"></div>
-          <button id="saveWeeklyMenuButton" class="editor-action-button" type="button">Guardar borrador</button>
-          <label class="editor-select-label"><span>Clave de publicación</span>
-            <input id="publishToken" type="password" autocomplete="off"></label>
-          <label class="editor-visibility"><input id="rememberToken" type="checkbox"><span>Recordar la clave en este dispositivo (solo si es tuyo)</span></label>
-          <button id="publishWeeklyMenuButton" class="editor-action-button" type="button">Publicar para todos</button>
-        </div>
-        <p class="editor-help">Puedes poner hasta dos fotos. «Guardar borrador» solo lo cambia en este navegador; «Publicar para todos» lo cambia en la web.</p>
-      </section>
-      <section class="editor-section" aria-labelledby="productPhotosTitle">
-        <div class="editor-section-heading">
-          <h3 id="productPhotosTitle">Productos de la carta</h3>
-          <span id="productCount"></span>
-        </div>
-        <div class="menu-editor-controls">
-          <label class="editor-select-label" for="productPhotoCategoryFilter">
-            <span>Mostrar fotos de</span>
-            <select id="productPhotoCategoryFilter"></select>
-          </label>
-          <details class="category-manager">
-            <summary>Editar categorías</summary>
-            <div class="category-manager-grid">
-              <div class="category-manager-row">
-                <label class="editor-select-label" for="renameCategorySelect">
-                  <span>Categoría que quieres cambiar</span>
-                  <select id="renameCategorySelect"></select>
-                </label>
-                <label class="editor-select-label" for="renameCategoryInput">
-                  <span>Nuevo nombre</span>
-                  <input id="renameCategoryInput" type="text" maxlength="40" autocomplete="off">
-                </label>
-                <button id="renameCategoryButton" class="editor-action-button" type="button">Renombrar</button>
-              </div>
-              <div class="category-manager-row">
-                <label class="editor-select-label" for="newCategoryInput">
-                  <span>Añadir categoría</span>
-                  <input id="newCategoryInput" type="text" maxlength="40" autocomplete="off">
-                </label>
-                <button id="addCategoryButton" class="editor-action-button" type="button">Añadir</button>
-              </div>
-            </div>
-          </details>
-          <details id="addProductDetails" class="product-adder">
-            <summary>Añadir producto con fotografía</summary>
-            <div class="product-adder-grid">
-              <label class="editor-select-label">
-                <span>Nombre del producto</span>
-                <input id="newProductName" type="text" maxlength="100" autocomplete="off">
-              </label>
-              <label class="editor-select-label editor-description-field">
-                <span>Descripción</span>
-                <textarea id="newProductDescription" maxlength="300" rows="2"></textarea>
-              </label>
-              <label class="editor-select-label">
-                <span>Precio (opcional)</span>
-                <span class="editor-price-field">
-                  <input id="newProductPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Sin precio">
-                  <span aria-hidden="true">€</span>
-                </span>
-              </label>
-              <label class="editor-select-label">
-                <span>Categoría</span>
-                <select id="newProductCategory"></select>
-              </label>
-              <label class="upload-photo product-adder-upload">
-                <span>Elegir fotografía</span>
-                <input id="newProductImage" type="file" accept="image/*">
-              </label>
-              <button id="createProductButton" class="editor-action-button" type="button">Añadir producto</button>
-            </div>
-            <p class="editor-help">El nuevo producto aparecerá en la carta y se guardará en este navegador; no se publica automáticamente para otros visitantes.</p>
-          </details>
-          <p class="editor-help">Edita sus datos, categoría y visibilidad; también puedes cambiar las fotos y ordenar los productos. Los cambios se guardan automáticamente.</p>
-        </div>
-        <div id="productPhotoEditor" class="editor-list"></div>
-      </section>
-      <section class="editor-section" aria-labelledby="reviewsAdminTitle">
-        <h3 id="reviewsAdminTitle">Reseñas de Google</h3>
-        <div class="weekly-menu-editor-fields">
-          <label class="editor-select-label"><span>Clave de administración del servicio</span>
-            <input id="reviewsToken" type="password" autocomplete="off"></label>
-          <label class="editor-select-label"><span>Actualizar cada</span>
-            <select id="reviewsHours"><option value="1">1 hora</option><option value="3">3 horas</option><option value="6" selected>6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select></label>
-          <div>
-            <button class="editor-action-button" type="button" data-reviews-admin="status">Consultar estado</button>
-            <button class="editor-action-button" type="button" data-reviews-admin="sync">Actualizar ahora</button>
-            <button class="editor-action-button" type="button" data-reviews-admin="config">Guardar frecuencia</button>
-          </div>
-          <p id="reviewsAdminStatus" class="editor-help" role="status"></p>
-        </div>
-      </section>
-      <section class="editor-section" aria-labelledby="spacePhotosTitle">
-        <div class="editor-section-heading">
-          <h3 id="spacePhotosTitle">Fotos de los espacios</h3>
-          <span>Terraza y comedor</span>
-        </div>
-        <div id="spacePhotoEditor" class="editor-list"></div>
-      </section>
-    </div>
-    <div class="editor-footer">
-      <span>Las fotos originales se mantienen para poder restaurarlas.</span>
-      <button id="closeEditorFooter" class="editor-done" type="button">Listo</button>
-    </div>
-  </aside>
-
-  <script src="script.js?v=42"></script>
-  <script src="experience.js?v=42"></script>
+  <script src="config.js?v=50"></script>
+  <script src="script.js?v=50"></script>
+  <script src="experience.js?v=50"></script>
+  <script src="admin.js?v=50"></script>
 </body>
 </html>

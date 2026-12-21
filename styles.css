@@ -46,11 +46,10 @@ h2 { margin: 0 0 14px; font-size: clamp(2.7rem, 6.5vw, 5.4rem); line-height: 1; 
 .desktop-nav a { position: relative; padding: 8px 0; white-space: nowrap; }
 .desktop-nav a::after { content: ""; position: absolute; right: 0; bottom: 2px; left: 0; height: 2px; background: var(--toast); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 .desktop-nav a:hover::after, .desktop-nav a[aria-current]::after { transform: scaleX(1); }
-.header-review-link, .settings-button, .menu-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 42px; height: 42px; padding: 0; border: 1px solid rgba(244, 236, 221, .28); border-radius: 50px; background: rgba(20, 17, 15, .35); color: inherit; cursor: pointer; transition: border-color .25s, background .25s; }
+.header-review-link, .menu-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 42px; height: 42px; padding: 0; border: 1px solid rgba(244, 236, 221, .28); border-radius: 50px; background: rgba(20, 17, 15, .35); color: inherit; cursor: pointer; transition: border-color .25s, background .25s; }
 .header-review-link { padding: 0 15px; font-size: .82rem; font-weight: 600; color: var(--gold); }
-.header-review-link:hover, .settings-button:hover, .menu-btn:hover { border-color: var(--gold); }
+.header-review-link:hover, .menu-btn:hover { border-color: var(--gold); }
 .menu-btn { display: none; font-size: 1.4rem; }
-html:not(.is-admin) .settings-button { display: none; }
 .mobile-nav { display: none; }
 
 /* ---------- portada: dos puertas que se abren sobre la carta ---------- */
@@ -62,7 +61,7 @@ html:not(.is-admin) .settings-button { display: none; }
 .hero-photo { position: absolute; inset: 14px; background-repeat: no-repeat; background-size: contain; background-position: center !important; }
 .cover-band { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 20px max(20px, calc((100% - 1280px) / 2)) 42px; border-top: 3px solid var(--gold); background: var(--carbon); }
 .cover-band h1 { margin: 2px 0 4px; font-size: clamp(2rem, 3.6vw, 3.4rem); line-height: 1.05; }
-.cover-band h1 span { color: var(--gold); white-space: nowrap; }
+.cover-band h1 .gold { color: var(--gold); white-space: nowrap; }
 .cover-band p { margin: 0; font-size: 1.15rem; color: #fff8ea; }
 .cover-band .eyebrow { margin: 0; color: var(--gold); }
 .hero-actions, .location-actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -332,7 +331,7 @@ html:not(.is-admin) .settings-button { display: none; }
   .brand b { font-size: .78rem; }
   .brand strong { font-size: .5rem; }
   .brand-mark { width: 36px; height: 36px; }
-  .header-review-link, .settings-button, .menu-btn { width: 40px; min-width: 40px; height: 40px; }
+  .header-review-link, .menu-btn { width: 40px; min-width: 40px; height: 40px; }
   .category-nav { margin: 0 -16px; padding: 10px 16px; }
   .menu-tools { margin-bottom: 40px; }
   .search-box { flex-basis: 100%; }
@@ -365,9 +364,36 @@ html:not(.is-admin) .settings-button { display: none; }
 @media (max-width: 360px) {
   .header-review-link { display: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  html:not(.motion-on), html:not(.motion-on) *, html:not(.motion-on) *::before, html:not(.motion-on) *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation: none !important; }
-  html:not(.motion-on) .featured-carousel { overflow-x: auto; }
-}
 main, .footer { overflow-x: clip; }
-.motion-toggle { position: fixed; z-index: 95; right: 16px; bottom: 90px; min-height: 48px; padding: 0 20px; border: 2px solid var(--gold); border-radius: 50px; background: var(--carbon); color: var(--cream); font-weight: 700; cursor: pointer; }
+
+/* ---------- tuerca de acceso ---------- */
+.admin-gear { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(205, 167, 92, .18), transparent 70%); color: var(--gold); opacity: .75; cursor: pointer; transition: opacity .3s, box-shadow .3s; }
+.admin-gear svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .7s cubic-bezier(.2, .7, .1, 1); }
+.admin-gear:hover, .admin-gear:focus-visible { opacity: 1; box-shadow: 0 0 18px rgba(205, 167, 92, .5); }
+.admin-gear:hover svg { transform: rotate(120deg); }
+.brand-mark img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* ---------- contenido opcional del panel ---------- */
+.promo-bar { margin: 0; padding: 18px 20px; background: var(--gold); color: var(--carbon); font: 700 1.2rem var(--display); text-align: center; }
+.about-text { max-width: 38em; margin: 14px auto 0; padding: 0 16px; white-space: pre-line; }
+.pre-line { white-space: pre-line; }
+.hours { margin: 12px 0 0; }
+.social-links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; color: var(--gold); }
+/* ---------- móvil apaisado y pantallas bajas ---------- */
+@media (max-height: 560px) {
+  .door-face, .opening.is-live .opening-sticky { min-height: 0; }
+  .door-face { padding-top: 68px; }
+  .cover-band { flex-wrap: nowrap; flex-direction: row; gap: 14px; padding: 10px 16px 24px; text-align: left; }
+  .cover-band h1 { font-size: 1.5rem; }
+  .cover-band p, .cover-band .eyebrow { display: none; }
+  .cover-band .btn { min-height: 44px; padding: 0 16px; font-size: .85rem; }
+  .cover-band .hero-actions { flex-wrap: nowrap; }
+  .cover-band .hero-actions .btn { flex: none; }
+  .scroll-hint { bottom: 4px; font-size: .7rem; }
+}
+@media (max-width: 420px) {
+  .brand b { font-size: .7rem; }
+  .brand-mark { width: 32px; height: 32px; }
+  .header-review-link, .menu-btn { width: 36px; min-width: 36px; height: 36px; }
+  .admin-gear { width: 34px; }
+  .nav-wrap { gap: 6px; }
+}
