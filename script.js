@@ -148,7 +148,7 @@ function initializeScrollAnimations() {
       observer.unobserve(entry.target);
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
-  observeScrollReveal(document.querySelectorAll('.hero-content, .featured-heading, .featured-card, .section-head, .menu-toolbar, .menu-card, .terrace-heading, .terrace-photo, .location-layout, .reviews-panel, .footer-grid, .footer-bottom'));
+  observeScrollReveal(document.querySelectorAll('.featured-heading, .featured-card, .section-head, .menu-toolbar, .menu-card, .terrace-heading, .terrace-photo, .location-layout, .reviews-panel, .footer-grid, .footer-bottom'));
 }
 
 function setReviewsStatus(message, state = '') {

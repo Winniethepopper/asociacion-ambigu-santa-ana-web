@@ -68,6 +68,44 @@
 
   if (reduced) return;
 
+  // Portada cinematográfica: el scroll transforma la composición y lleva a la carta
+  const cinematicQuery = window.matchMedia('(min-height: 560px)');
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const next = hero.querySelector('.hero-next');
+  function updateHero() {
+    const on = cinematicQuery.matches;
+    hero.classList.toggle('is-cinematic', on);
+    const travel = hero.offsetHeight - window.innerHeight;
+    const progress = on && travel > 0 ? clamp(-hero.getBoundingClientRect().top / travel) : 0;
+    const entrance = clamp((progress - .18) / .62);
+    hero.style.setProperty('--p', progress.toFixed(4));
+    hero.style.setProperty('--e', (entrance * entrance * (3 - 2 * entrance)).toFixed(4));
+    hero.style.setProperty('--out', clamp(1 - progress / .2).toFixed(3));
+    hero.style.setProperty('--cta', clamp((progress - .72) / .16).toFixed(3));
+    const atEnd = on && progress > .75;
+    hero.classList.toggle('is-end', atEnd);
+    next.tabIndex = atEnd ? 0 : -1;
+  }
+  let heroQueued = false;
+  const queueHero = () => {
+    if (heroQueued) return;
+    heroQueued = true;
+    requestAnimationFrame(() => { heroQueued = false; updateHero(); });
+  };
+  window.addEventListener('scroll', queueHero, { passive: true });
+  window.addEventListener('resize', queueHero);
+  updateHero();
+
+  // Carrusel de reseñas: avanza solo mientras nadie lo está leyendo
+  const reviewList = document.getElementById('reviewsList');
+  setInterval(() => {
+    const box = reviewList.getBoundingClientRect();
+    if (document.hidden || !box.height || box.top < 0 || box.bottom > window.innerHeight ||
+        reviewList.matches(':hover') || reviewList.parentElement.contains(document.activeElement)) return;
+    const atEnd = reviewList.scrollLeft + reviewList.clientWidth >= reviewList.scrollWidth - 8;
+    reviewList.scrollTo({ left: atEnd ? 0 : reviewList.scrollLeft + reviewList.firstElementChild.offsetWidth + 22, behavior: 'smooth' });
+  }, 7000);
+
   if (finePointer) {
     hero.addEventListener('pointermove', event => {
       const x = event.clientX / window.innerWidth - .5;
