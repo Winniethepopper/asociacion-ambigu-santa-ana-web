@@ -366,7 +366,8 @@ html:not(.is-admin) .settings-button { display: none; }
   .header-review-link { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation: none !important; }
-  .featured-carousel { overflow-x: auto; }
+  html:not(.motion-on) *, html:not(.motion-on) *::before, html:not(.motion-on) *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation: none !important; }
+  html:not(.motion-on) .featured-carousel { overflow-x: auto; }
 }
 main, .footer { overflow-x: clip; }
+.motion-toggle { position: fixed; z-index: 95; right: 16px; bottom: 90px; min-height: 48px; padding: 0 20px; border: 2px solid var(--gold); border-radius: 50px; background: var(--carbon); color: var(--cream); font-weight: 700; cursor: pointer; }

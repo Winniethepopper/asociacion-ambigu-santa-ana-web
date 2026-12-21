@@ -615,7 +615,7 @@ function stopFeaturedCarousel() {
 function startFeaturedCarousel() {
   if (
     featuredCarouselItems.length <= featuredCarouselVisibleCount ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    (window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.classList.contains('motion-on')) ||
     document.visibilityState !== 'visible' ||
     mostOurSection.hidden ||
     featuredCarousel.matches(':hover') ||
@@ -1906,6 +1906,7 @@ renderCards();
 renderPhotoEditor();
 renderWeeklyMenu();
 initializeFeaturedCarousel();
+window.addEventListener('load', startFeaturedCarousel);
 initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
 loadPhotoEdits()

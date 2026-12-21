@@ -1,6 +1,22 @@
 /* Capa visual: profundidad, parallax y navegación. La carta funciona sin este archivo. */
 (() => {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let motionChoice = false;
+  try { motionChoice = localStorage.getItem('santa-ana-motion') === 'on'; } catch { /* sin almacenamiento */ }
+  const reduced = prefersReduced && !motionChoice;
+  if (!reduced) document.documentElement.classList.add('motion-on');
+  else {
+    // El dispositivo pide menos movimiento: se respeta, pero se puede activar a mano
+    const enable = document.createElement('button');
+    enable.type = 'button';
+    enable.className = 'motion-toggle';
+    enable.textContent = '▶ Activar animaciones';
+    enable.addEventListener('click', () => {
+      try { localStorage.setItem('santa-ana-motion', 'on'); } catch { return; }
+      window.location.reload();
+    });
+    document.body.append(enable);
+  }
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const topbar = document.querySelector('.topbar');
   const navLinks = [...document.querySelectorAll('.desktop-nav a, .mobile-nav a, .mobile-bottom-nav a[href^="#"]')];
