@@ -23,10 +23,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=31" />
-  <link rel="stylesheet" href="editor.css?v=31" />
+  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="editor.css?v=32" />
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
+  {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","alternateName":"El Rincón de Linares","url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
 </head>
 <body>
@@ -91,7 +91,7 @@
       </div>
     </section>
 
-    <section id="menu-semanal" class="weekly-menu-section" aria-labelledby="weeklyMenuTitle">
+    <section id="menu-semanal" hidden class="weekly-menu-section" aria-labelledby="weeklyMenuTitle">
       <div class="container">
         <div class="weekly-menu-card">
           <div class="weekly-menu-heading">
@@ -401,6 +401,7 @@
       <section class="editor-section" aria-labelledby="weeklyMenuEditorTitle">
         <h3 id="weeklyMenuEditorTitle">Menú de la semana</h3>
         <div class="weekly-menu-editor-fields">
+          <label class="editor-visibility"><input id="weeklyMenuVisible" type="checkbox"><span>Mostrar el menú en la web</span></label>
           <label class="editor-select-label" for="weeklyMenuHeading">
             <span>Título en grande</span>
             <input id="weeklyMenuHeading" type="text" maxlength="80" autocomplete="off">
@@ -414,9 +415,13 @@
             <textarea id="weeklyMenuText" maxlength="600" rows="4"></textarea>
           </label>
           <div id="weeklyMenuImageEditor" class="weekly-menu-image-editor"></div>
-          <button id="saveWeeklyMenuButton" class="editor-action-button" type="button">Guardar menú semanal</button>
+          <button id="saveWeeklyMenuButton" class="editor-action-button" type="button">Guardar borrador</button>
+          <label class="editor-select-label"><span>Clave de publicación</span>
+            <input id="publishToken" type="password" autocomplete="off"></label>
+          <label class="editor-visibility"><input id="rememberToken" type="checkbox"><span>Recordar la clave en este dispositivo (solo si es tuyo)</span></label>
+          <button id="publishWeeklyMenuButton" class="editor-action-button" type="button">Publicar para todos</button>
         </div>
-        <p class="editor-help">Puedes poner hasta dos fotos. Los cambios se guardan en este navegador; para que los vean todos los visitantes hay que volver a publicar la página.</p>
+        <p class="editor-help">Puedes poner hasta dos fotos. «Guardar borrador» solo lo cambia en este navegador; «Publicar para todos» lo cambia en la web.</p>
       </section>
       <section class="editor-section" aria-labelledby="productPhotosTitle">
         <div class="editor-section-heading">
@@ -514,7 +519,7 @@
     </div>
   </aside>
 
-  <script src="script.js?v=31"></script>
-  <script src="experience.js?v=31"></script>
+  <script src="script.js?v=32"></script>
+  <script src="experience.js?v=32"></script>
 </body>
 </html>

@@ -50,6 +50,7 @@ h2 { margin: 0 0 14px; font-size: clamp(2.7rem, 6.5vw, 5.4rem); line-height: 1; 
 .header-review-link { padding: 0 15px; font-size: .82rem; font-weight: 600; color: var(--gold); }
 .header-review-link:hover, .settings-button:hover, .menu-btn:hover { border-color: var(--gold); }
 .menu-btn { display: none; font-size: 1.4rem; }
+html:not(.is-admin) .settings-button { display: none; }
 .mobile-nav { display: none; }
 
 /* ---------- portada ---------- */

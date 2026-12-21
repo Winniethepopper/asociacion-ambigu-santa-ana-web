@@ -93,9 +93,11 @@ const imageDatabaseName = 'santa-ana-photo-editor';
 const imageStoreName = 'photo-edits';
 const menuSettingsStoreName = 'menu-settings';
 const menuSettingsId = 'catalog';
-const imageAssetVersion = '30';
+const imageAssetVersion = '31';
 const webImageDataLimit = 20 * 1024 * 1024;
 const weeklyMenuDefaults = {
+  visible: false,
+  savedAt: '',
   title: 'Menú de la semana',
   date: 'Mañana · sábado 5 de diciembre',
   message: '¡Mañana, sábado 5 de diciembre, hay migas! Recoge tu encargo a partir de las 12:30 h. Si quieres quedarte a comer, te esperamos desde las 13:30 h.',
@@ -932,6 +934,8 @@ function normalizeMenuSettings(record) {
     : 0;
   const savedWeeklyMenu = record?.weeklyMenu;
   const weeklyMenu = {
+    visible: savedWeeklyMenu?.visible === true,
+    savedAt: typeof savedWeeklyMenu?.savedAt === 'string' ? savedWeeklyMenu.savedAt : '',
     title: typeof savedWeeklyMenu?.title === 'string' && savedWeeklyMenu.title.trim()
       ? savedWeeklyMenu.title.trim().slice(0, 80)
       : weeklyMenuDefaults.title,
@@ -1209,7 +1213,9 @@ function getWeeklyMenuImageSource(image) {
 }
 
 function renderWeeklyMenu() {
-  const { title, date, message, images } = menuSettings.weeklyMenu;
+  const { title, date, message, images, visible } = menuSettings.weeklyMenu;
+  document.getElementById('menu-semanal').hidden = !visible;
+  document.getElementById('weeklyMenuVisible').checked = visible;
   weeklyMenuTitleElement.textContent = title;
   weeklyMenuDateLabelElement.textContent = date;
   weeklyMenuMessageElement.textContent = message;
@@ -1276,7 +1282,11 @@ async function saveWeeklyMenuFields() {
   }
   try {
     await saveMenuSettings({
-      weeklyMenu: { ...menuSettings.weeklyMenu, title, date, message }
+      weeklyMenu: {
+        ...menuSettings.weeklyMenu, title, date, message,
+        visible: document.getElementById('weeklyMenuVisible').checked,
+        savedAt: new Date().toISOString()
+      }
     });
     renderWeeklyMenu();
     setEditorStatus('Menú semanal guardado en este navegador.');
@@ -1304,7 +1314,7 @@ async function handleWeeklyMenuImage(input) {
     const { originalImage, webImage } = await prepareUploadedImage(file);
     const images = [...menuSettings.weeklyMenu.images];
     images[index] = { originalImage, webImage };
-    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images } });
+    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images, savedAt: new Date().toISOString() } });
     renderWeeklyMenu();
     renderWeeklyMenuEditor();
     setEditorStatus(`Foto ${index + 1} del menú semanal guardada en este navegador.`);
@@ -1319,7 +1329,7 @@ async function removeWeeklyMenuImage(index) {
   const images = [...menuSettings.weeklyMenu.images];
   images[index] = '';
   try {
-    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images } });
+    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, images, savedAt: new Date().toISOString() } });
     renderWeeklyMenu();
     renderWeeklyMenuEditor();
     setEditorStatus(`Foto ${index + 1} quitada del menú semanal.`);
@@ -1888,11 +1898,12 @@ loadPhotoEdits()
   .catch(error => {
     editorStorageError = error;
   });
-loadMenuSettings()
+const menuSettingsReady = loadMenuSettings()
   .then(() => renderMenuViews())
   .catch(error => {
     editorStorageError = error;
   });
+menuSettingsReady.then(loadPublishedWeeklyMenu);
 
 
 // Estado y configuración del servicio de reseñas (la clave no se guarda)
@@ -1933,3 +1944,111 @@ async function runReviewsAdmin(action) {
 }
 document.querySelectorAll('[data-reviews-admin]').forEach(button =>
   button.addEventListener('click', () => runReviewsAdmin(button.dataset.reviewsAdmin)));
+
+// ---------- Menú semanal publicado para todos ----------
+const publishRepo = 'winniethepopper/asociacion-ambigu-santa-ana-web';
+const weeklyMenuFile = 'data/menu-semanal.json';
+
+// El menú publicado manda, salvo que en este navegador haya un borrador más reciente
+async function loadPublishedWeeklyMenu() {
+  try {
+    const response = await fetch(`${weeklyMenuFile}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return;
+    const published = await response.json();
+    if (!(published.publishedAt > menuSettings.weeklyMenu.savedAt)) return;
+    const { weeklyMenu } = normalizeMenuSettings({ weeklyMenu: { ...published, savedAt: '' } });
+    menuSettings = { ...menuSettings, weeklyMenu };
+    renderWeeklyMenu();
+    renderWeeklyMenuEditor();
+  } catch {
+    // Sin conexión se conserva lo que ya hubiera en el navegador
+  }
+}
+
+const bytesToBase64 = bytes => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+
+async function githubRequest(token, path, body) {
+  const response = await fetch(`https://api.github.com/repos/${publishRepo}/contents/${path}`, {
+    method: body ? 'PUT' : 'GET',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: 'no-store'
+  });
+  if (response.status === 404 && !body) return null;
+  if (response.status === 401) throw new Error('La clave no es correcta o ha caducado.');
+  if (response.status === 403 || response.status === 404) throw new Error('La clave no tiene permiso para escribir en la web.');
+  if (!response.ok) throw new Error(`GitHub respondió ${response.status}.`);
+  return response.json();
+}
+
+async function publishWeeklyMenu(button) {
+  const tokenInput = document.getElementById('publishToken');
+  const token = tokenInput.value.trim();
+  if (!token) {
+    setEditorStatus('Escribe la clave de publicación.', true);
+    tokenInput.focus();
+    return;
+  }
+  button.disabled = true;
+  try {
+    if (!await saveWeeklyMenuFields()) return;
+    setEditorStatus('Publicando…');
+    const menu = menuSettings.weeklyMenu;
+    const stamp = Date.now();
+    const images = [];
+    for (let index = 0; index < 2; index += 1) {
+      const source = getWeeklyMenuImageSource(menu.images[index] || '');
+      if (!source.startsWith('data:')) {
+        images.push(source);
+        continue;
+      }
+      const extension = source.slice(11, source.indexOf(';')).replace(/[^a-z0-9]/g, '') || 'webp';
+      const path = `assets/weekly/menu-${stamp}-${index + 1}.${extension}`;
+      await githubRequest(token, path, { message: 'Foto del menú semanal', content: source.slice(source.indexOf(',') + 1) });
+      images.push(path);
+    }
+    const publishedAt = new Date().toISOString();
+    const { visible, title, date, message } = menu;
+    const json = JSON.stringify({ visible, publishedAt, title, date, message, images }, null, 2);
+    const current = await githubRequest(token, weeklyMenuFile);
+    await githubRequest(token, weeklyMenuFile, {
+      message: 'Actualizar menú semanal',
+      content: bytesToBase64(new TextEncoder().encode(json)),
+      sha: current?.sha
+    });
+    await saveMenuSettings({ weeklyMenu: { ...menuSettings.weeklyMenu, savedAt: publishedAt } });
+    if (document.getElementById('rememberToken').checked) localStorage.setItem('santa-ana-publish', token);
+    else localStorage.removeItem('santa-ana-publish');
+    setEditorStatus('Publicado. En uno o dos minutos lo verá todo el mundo.');
+  } catch (error) {
+    setEditorStatus(`No se pudo publicar: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+document.getElementById('publishWeeklyMenuButton').addEventListener('click', event => publishWeeklyMenu(event.currentTarget));
+
+// La tuerca solo aparece a quien entra una vez con «#admin» al final de la dirección
+function initializeAdmin() {
+  try {
+    if (window.location.hash === '#admin') localStorage.setItem('santa-ana-admin', '1');
+    if (localStorage.getItem('santa-ana-admin')) document.documentElement.classList.add('is-admin');
+    const token = localStorage.getItem('santa-ana-publish');
+    if (token) {
+      document.getElementById('publishToken').value = token;
+      document.getElementById('rememberToken').checked = true;
+    }
+  } catch {
+    // Almacenamiento bloqueado: basta con usar la dirección con #admin
+  }
+  if (window.location.hash === '#admin') {
+    document.documentElement.classList.add('is-admin');
+    showPhotoEditor();
+  }
+}
+window.addEventListener('hashchange', initializeAdmin);
+initializeAdmin();

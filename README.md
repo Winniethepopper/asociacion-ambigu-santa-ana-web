@@ -18,6 +18,7 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 - `experience.js`: parallax, profundidad y navegación (opcional para que la carta funcione).
 - `editor.css`: estilos del editor.
 - `assets/products/web-sm/`: miniaturas de 600 px que carga la carta.
+- `data/menu-semanal.json`: menú semanal publicado (ver `MENU_SEMANAL.md`).
 - `assets/favicon.svg`: icono vectorial de la asociación.
 
 ## Actualizar la carta
