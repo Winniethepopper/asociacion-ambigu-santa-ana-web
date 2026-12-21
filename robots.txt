@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/sitemap.xml

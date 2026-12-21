@@ -15,6 +15,9 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 - `assets/interior/web/`, `assets/terrace/web/` y `assets/cover/web/`: derivados WebP usados en la web.
 - `assets/products/framed/`: recortes heredados que se conservan como referencia de encuadre; la carta pública ya no los carga.
 - `tools/prepare_images.py`: prepara las versiones web y genera el inventario `image-audit.csv`.
+- `experience.js`: parallax, profundidad y navegación (opcional para que la carta funcione).
+- `editor.css`: estilos del editor.
+- `assets/products/web-sm/`: miniaturas de 600 px que carga la carta.
 - `assets/favicon.svg`: icono vectorial de la asociación.
 
 ## Actualizar la carta
@@ -29,11 +32,7 @@ El precio de la bollería casera aparece como «Consultar», ya que no se pudo l
 
 ## Reseñas de Google
 
-GitHub Pages solo sirve archivos estáticos y no puede guardar de forma segura una clave privada de Google. El resumen inicial muestra las cifras facilitadas por el propietario (39 reseñas, valoración de 5,0 y más de 8.000 visualizaciones); las visualizaciones no se cuentan automáticamente. Sin un endpoint, el panel muestra una síntesis editorial de los temas indicados por el propietario, no citas literales ni reseñas individuales, y conserva el enlace directo a Google.
-
-Configura un endpoint HTTPS propio y añade su URL en `index.html`, en el atributo `content` de `<meta name="google-reviews-endpoint">`. El endpoint debe permitir CORS desde `https://winniethepopper.github.io` y devolver JSON con `rating` (número entre 0 y 5 o `null`), `reviewCount` (entero no negativo) y `reviews` (array ordenado de más reciente a más antigua). Cada reseña debe incluir `authorName` (texto), `rating` (número entre 1 y 5) y `text` (texto); `relativeTime` y `publishedAt` ISO son opcionales. La página muestra como máximo tres reseñas, anima el contador solo con valores recibidos y actualiza los datos al cargar, volver a la pestaña o cada 15 minutos.
-
-El endpoint debe consultar Google desde el servidor y guardar allí cualquier credencial en variables secretas; no coloques API keys en `index.html`, `script.js` ni en variables frontend. GitHub Pages no ejecuta ese endpoint: puedes alojarlo como función serverless o servicio HTTPS independiente. También tendrás que configurar allí las credenciales de Google y los permisos de lectura necesarios. Los datos no se simulan ni se guardan en la web.
+Ver `reviews-service/README.md`. La web lee el servicio indicado en `<meta name="google-reviews-endpoint">`; sin él muestra solo las cifras facilitadas por la Asociación. No se simulan reseñas.
 
 ## Editar fotos desde la página
 

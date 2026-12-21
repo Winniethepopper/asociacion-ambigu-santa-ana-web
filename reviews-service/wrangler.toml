@@ -1,0 +1,14 @@
+name = "ambigu-resenas"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+PROVIDER = "business_profile"   # o "places"
+ALLOWED_ORIGIN = "https://winniethepopper.github.io"
+
+[[kv_namespaces]]
+binding = "REVIEWS"
+id = "PEGA_AQUI_EL_ID_DEL_KV"
+
+[triggers]
+crons = ["0 * * * *"]
