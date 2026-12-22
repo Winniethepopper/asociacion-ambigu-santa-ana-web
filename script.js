@@ -62,7 +62,9 @@ const searchInput = byId('searchInput');
 const resultsCount = byId('resultsCount');
 const menuBtn = byId('menuBtn');
 const mobileNav = byId('mobileNav');
-const reviewsEndpoint = document.querySelector('meta[name="google-reviews-endpoint"]')?.content.trim() || '';
+const reviewsEndpoint =
+  document.querySelector('meta[name="google-reviews-endpoint"]')?.content.trim() ||
+  'https://kdzazthfqetgtdcocjyw.supabase.co/functions/v1/super-handler';
 const reviewsCountElement = byId('reviewsCount');
 const reviewsAverageElement = byId('reviewsAverage');
 const reviewsStarsElement = byId('reviewsStars');
@@ -139,7 +141,8 @@ function normalizeReviewsPayload(payload) {
     throw new Error('La respuesta de reseñas no tiene un formato válido.');
   }
 
-  const reviewCount = payload.reviewCount;
+  // La Edge Function devuelve userRatingCount; mantenemos reviewCount como compatibilidad.
+  const reviewCount = payload.userRatingCount ?? payload.reviewCount;
   const rating = payload.rating === undefined ? null : payload.rating;
   if (!Number.isSafeInteger(reviewCount) || reviewCount < 0) {
     throw new Error('El contador de reseñas no es válido.');
@@ -373,7 +376,7 @@ async function loadGoogleReviews() {
 
 function initializeGoogleReviews() {
   // Las reseñas se cargan exclusivamente desde la Edge Function de Supabase.
-  // Ya no se utiliza /rest/v1/google_resenas.
+  // Ya no se utiliza endpoint REST antiguo de reseñas.
   if (!reviewsEndpoint) {
     setReviewsStatus('No se ha configurado el servicio de reseñas.', 'error');
     return;
