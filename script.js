@@ -87,7 +87,6 @@ const weeklyMenuDefaults = {
   images: ['assets/weekly/migas-con-verduras.jpeg', 'assets/weekly/migas-tradicionales.jpeg']
 };
 
-let activeCategory = 'Todas';
 let featuredCarouselItems = [];
 let featuredCarouselIndex = 0;
 let featuredCarouselVisibleCount = 0;
@@ -356,9 +355,9 @@ function defaultSite() {
   return {
     products: menuItems.map(item => ({
       id: item.image, name: item.name, category: item.category, price: item.price, desc: item.desc,
-      visible: true, featured: featuredProductIds.includes(item.image), special: specialtyProductIds.includes(item.image)
+      visible: true, featured: featuredProductIds.includes(item.image), special: specialtyProductIds.includes(item.image), options: '', extras: []
     })),
-    categories: [...new Set(menuItems.map(item => item.category))].map(name => ({ name, hidden: false })),
+    categories: [...new Set(menuItems.map(item => item.category))].map(name => ({ name, hidden: false, desc: '' })),
     texts: {},
     photos: {},
     weeklyMenu: { ...weeklyMenuDefaults, images: [...weeklyMenuDefaults.images] },
@@ -388,18 +387,20 @@ function normalizeSite(raw) {
       desc: text(p.desc, 300),
       visible: p.visible !== false,
       featured: p.featured === true,
-      special: p.special === true
+      special: p.special === true,
+      options: text(p.options, 120),
+      extras: (Array.isArray(p.extras) ? p.extras : []).slice(0, 8).map(e => ({ name: text(e?.name, 60).trim(), price: number(e?.price, 0, 1000, null) })).filter(e => e.name)
     }));
   }
   if (Array.isArray(raw.categories)) {
     site.categories = [];
     raw.categories.forEach(c => {
       const name = text(c?.name, 40).trim();
-      if (name && !site.categories.some(other => other.name === name)) site.categories.push({ name, hidden: c.hidden === true });
+      if (name && !site.categories.some(other => other.name === name)) site.categories.push({ name, hidden: c.hidden === true, desc: text(c.desc, 160) });
     });
   }
   site.products.forEach(p => {
-    if (!site.categories.some(c => c.name === p.category)) site.categories.push({ name: p.category, hidden: false });
+    if (!site.categories.some(c => c.name === p.category)) site.categories.push({ name: p.category, hidden: false, desc: '' });
   });
   Object.entries(raw.texts || {}).forEach(([key, value]) => {
     if (/^[\w-]{1,40}$/.test(key) && typeof value === 'string') site.texts[key] = value.slice(0, 1200);
@@ -453,22 +454,11 @@ const getProductImageSource = item => getPhotoEdit(item.id).src || getOriginalIm
 const getProductFullImageSource = item => getPhotoEdit(item.id).src ||
   (isDefaultProduct(item.id) ? `assets/products/4k/${item.id.replace(/\.[^.]+$/, '.webp')}?v=${imageAssetVersion}` : '');
 
+// Pestañas de la carta: una por categoría visible (salen del mismo sistema que el panel)
 function renderCategories() {
-  if (activeCategory !== 'Todas' && !getMenuCategories().includes(activeCategory)) activeCategory = 'Todas';
-  categoryNav.innerHTML = categories().map(category => `
-    <button class="category-btn${category === activeCategory ? ' active' : ''}"
-      type="button" data-category="${escapeHtml(category)}"
-      aria-pressed="${category === activeCategory}">${escapeHtml(category)}</button>
+  categoryNav.innerHTML = getMenuCategories().map((category, index) => `
+    <button class="category-btn" type="button" data-index="${index}" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>
   `).join('');
-
-  categoryNav.querySelectorAll('button').forEach(button => {
-    button.addEventListener('click', () => {
-      activeCategory = button.dataset.category;
-      renderCategories();
-      renderCards();
-      categoryNav.querySelector('.active')?.focus({ preventScroll: true });
-    });
-  });
 }
 
 function renderProductShowcase(grid, productIds, showLinks = false) {
@@ -630,11 +620,10 @@ function filteredItems() {
   const query = foldText(searchInput.value.trim());
   const items = getOrderedMenuItems().filter(item => {
     const category = getProductCategory(item);
-    const matchesCategory = activeCategory === 'Todas' || category === activeCategory;
     const text = foldText(`${getProductName(item)} ${category} ${getProductDescription(item)}`);
     const price = getProductPrice(item);
     const matchesPrice = maxPrice === null || (price !== null && price <= maxPrice);
-    return isProductVisible(item) && matchesCategory && matchesPrice && (!query || text.includes(query));
+    return isProductVisible(item) && matchesPrice && (!query || text.includes(query));
   });
   if (sortSelect.value) {
     const direction = sortSelect.value === 'asc' ? 1 : -1;
@@ -648,36 +637,69 @@ function filteredItems() {
   return items;
 }
 
+const formatPrice = price => price === null ? 'Consultar' : euro.format(price);
+
+function dishMarkup(item, index, star) {
+  const name = escapeHtml(getProductName(item));
+  const extras = (item.extras || []).map(extra =>
+    `<li>${escapeHtml(extra.name)} <b>${extra.price === null ? '' : `+${euro.format(extra.price)}`}</b></li>`).join('');
+  return `
+    <article class="dish${star ? ' is-star' : ''}${index % 2 ? ' is-flip' : ''}" data-product-id="${escapeHtml(item.id)}" data-product-name="${name}" style="--n:${index}">
+      <button class="dish-photo photo-trigger" type="button" data-photo-trigger aria-label="Ampliar foto: ${name}">
+        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${name}"
+          loading="lazy" decoding="async" width="400" height="400" data-photo-id="${escapeHtml(item.id)}">
+        <span class="photo-placeholder" hidden>Foto próximamente</span>
+      </button>
+      <div class="dish-body">
+        ${star ? '<span class="dish-badge">★ Recomendación de la casa</span>' : ''}
+        <h3>${name}</h3>
+        ${getProductDescription(item) ? `<p class="dish-desc">${escapeHtml(getProductDescription(item))}</p>` : ''}
+        ${item.options ? `<p class="dish-opts">${escapeHtml(item.options)}</p>` : ''}
+        ${extras ? `<ul class="dish-extras">${extras}</ul>` : ''}
+      </div>
+      <span class="dish-price">${formatPrice(getProductPrice(item))}</span>
+    </article>`;
+}
+
 function renderCards() {
   const items = filteredItems();
-  const showEditorialSections = activeCategory === 'Todas' && !searchInput.value.trim() && !priceFilter.value && !sortSelect.value;
-  emptyState.hidden = items.length > 0;
-  mostOurSection.hidden = !showEditorialSections || !featuredGrid.children.length;
-  specialtySection.hidden = !showEditorialSections || !specialtyGrid.children.length;
+  const filtering = Boolean(searchInput.value.trim() || priceFilter.value || sortSelect.value);
+  mostOurSection.hidden = filtering || !featuredGrid.children.length;
+  specialtySection.hidden = filtering || !specialtyGrid.children.length;
   if (mostOurSection.hidden) stopFeaturedCarousel();
   else startFeaturedCarousel();
   resultsCount.textContent = `${items.length} ${items.length === 1 ? 'opción' : 'opciones'}`;
-  menuGrid.innerHTML = items.map(item => `
-    <article class="menu-card" data-product-id="${escapeHtml(item.id)}"
-      data-product-name="${escapeHtml(getProductName(item))}">
-      <button class="card-media photo-trigger" type="button" data-photo-trigger
-        aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}">
-        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
-          loading="lazy" decoding="async" width="600" height="600" data-photo-id="${escapeHtml(item.id)}">
-        <span class="photo-placeholder" hidden>Foto próximamente</span>
-      </button>
-      <div class="card-body">
-        <div class="card-meta">
-          <span class="card-category">${escapeHtml(getProductCategory(item))}</span>
-          <span class="price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
-        </div>
-        <h3>${escapeHtml(getProductName(item))}</h3>
-        <p>${escapeHtml(getProductDescription(item))}</p>
-      </div>
-    </article>
-  `).join('');
+
+  const groups = site.categories.filter(c => !c.hidden)
+    .map(category => [category, items.filter(item => getProductCategory(item) === category.name)])
+    .filter(([, list]) => list.length);
+  const hasAnyProduct = site.products.some(isProductVisible);
+  // Un estado vacío solo aparece si de verdad no hay nada que enseñar, y dice por qué
+  emptyState.hidden = groups.length > 0;
+  if (!groups.length) {
+    emptyState.querySelector('h3').textContent = !hasAnyProduct ? 'La carta se está actualizando' : 'No hemos encontrado ningún producto';
+    emptyState.querySelector('p').textContent = !hasAnyProduct
+      ? 'Vuelve en unos minutos o llámanos para consultar la carta.'
+      : 'Prueba con otra búsqueda o quita los filtros.';
+    emptyState.querySelector('button').hidden = !filtering;
+  }
+  menuGrid.innerHTML = groups.map(([category, list], panelIndex) => {
+    const star = list.length > 2 && !filtering ? list.find(item => item.featured) : null;
+    const rest = star ? list.filter(item => item !== star) : list;
+    return `
+    <section class="carta-panel" data-size="${list.length <= 4 ? 'l' : list.length <= 8 ? 'm' : 's'}" data-panel="${panelIndex}" data-category="${escapeHtml(category.name)}" aria-label="${escapeHtml(category.name)}">
+      <header class="panel-head">
+        <h3>${escapeHtml(category.name)}</h3>
+        ${category.desc ? `<p>${escapeHtml(category.desc)}</p>` : ''}
+        <span class="panel-count">${list.length} ${list.length === 1 ? 'producto' : 'productos'}</span>
+      </header>
+      <div class="panel-items">${star ? dishMarkup(star, 0, true) : ''}${rest.map((item, index) => dishMarkup(item, index + (star ? 1 : 0), false)).join('')}</div>
+    </section>`;
+  }).join('');
+  renderCategories();
   renderBoard();
   applyPhotoEdits();
+  document.dispatchEvent(new CustomEvent('carta:render'));
 }
 
 // Carta completa (la que aparece al abrirse la portada); no depende de los filtros
@@ -699,12 +721,10 @@ function renderBoard() {
 }
 
 function resetMenuFilters() {
-  if (activeCategory === 'Todas' && !searchInput.value && !priceFilter.value && !sortSelect.value) return;
-  activeCategory = 'Todas';
+  if (!searchInput.value && !priceFilter.value && !sortSelect.value) return;
   searchInput.value = '';
   priceFilter.value = '';
   sortSelect.value = '';
-  renderCategories();
   renderCards();
 }
 
@@ -943,19 +963,25 @@ menuBtn.addEventListener('click', () => {
 mobileNav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
   setMobileMenuOpen(false);
 }));
+byId('clearFilters').addEventListener('click', () => {
+  searchInput.value = '';
+  priceFilter.value = '';
+  sortSelect.value = '';
+  renderCards();
+});
 featuredGrid.addEventListener('click', event => {
   const link = event.target.closest('[data-featured-product]');
   if (!link) return;
   resetMenuFilters();
-  const productCard = [...menuGrid.querySelectorAll('.menu-card')]
+  const productCard = [...menuGrid.querySelectorAll('.dish')]
     .find(card => card.dataset.productId === link.dataset.featuredProduct);
   if (productCard) {
-    window.setTimeout(() => productCard.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+    window.setTimeout(() => window.cartaReveal?.(productCard), 0);
   }
 });
 document.addEventListener('click', event => {
   const trigger = event.target.closest('[data-photo-trigger]')
-    || event.target.closest('.menu-card')?.querySelector('[data-photo-trigger]');
+    || event.target.closest('.dish')?.querySelector('[data-photo-trigger]');
   if (trigger) openPhotoViewer(trigger);
 });
 closePhotoViewer.addEventListener('click', () => photoViewer.close());
@@ -976,10 +1002,7 @@ document.addEventListener('keydown', event => {
   }
 });
 
-if (window.location.hash === '#carta') {
-  activeCategory = 'Todas';
-  searchInput.value = '';
-}
+if (window.location.hash === '#carta') searchInput.value = '';
 
 renderSite();
 initializeFeaturedCarousel();

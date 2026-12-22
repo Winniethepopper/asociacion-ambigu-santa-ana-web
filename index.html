@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=50" />
-  <link rel="stylesheet" href="admin.css?v=50" />
+  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="admin.css?v=51" />
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","alternateName":"El Rincón de Linares","url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -130,7 +130,6 @@
             <p data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
           </div>
         </div>
-        <div class="category-nav" id="categoryNav" role="group" aria-label="Categorías de la carta"></div>
         <div class="menu-tools">
           <div class="search-box">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
@@ -167,11 +166,26 @@
           <span id="resultsCount" aria-live="polite"></span>
           <span>CARTA · ASOCIACIÓN AMBIGÚ SANTA ANA</span>
         </div>
-        <div id="menuGrid" class="menu-grid"></div>
+      </div>
+      <div id="cartaStage" class="carta-stage" data-carta>
+        <div class="carta-sticky">
+          <div class="carta-hud">
+            <div class="category-nav" id="categoryNav" role="group" aria-label="Categorías de la carta"></div>
+            <div class="carta-progress">
+              <span id="cartaIndex" aria-live="polite">1 / 1</span>
+              <i class="carta-line" aria-hidden="true"><b></b></i>
+              <span id="cartaHint" class="carta-hint" aria-hidden="true">← desliza →</span>
+            </div>
+          </div>
+          <div id="menuGrid" class="carta-track" role="region" aria-label="Carta por categorías"></div>
+        </div>
+      </div>
+      <div class="container">
         <div id="emptyState" class="empty-state" hidden>
           <div class="empty-icon">⌕</div>
           <h3>No hemos encontrado ningún producto</h3>
           <p>Prueba con otra búsqueda o selecciona otra categoría.</p>
+          <button type="button" class="btn btn-dark" id="clearFilters">Quitar filtros</button>
         </div>
       </div>
     </section>
@@ -406,9 +420,10 @@
     </div>
   </dialog>
 
-  <script src="config.js?v=50"></script>
-  <script src="script.js?v=50"></script>
-  <script src="experience.js?v=50"></script>
-  <script src="admin.js?v=50"></script>
+  <script src="config.js?v=51"></script>
+  <script src="script.js?v=51"></script>
+  <script src="experience.js?v=51"></script>
+  <script src="carta.js?v=51"></script>
+  <script src="admin.js?v=51"></script>
 </body>
 </html>

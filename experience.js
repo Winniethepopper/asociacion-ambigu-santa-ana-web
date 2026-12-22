@@ -125,15 +125,14 @@
   watchCover();
 
   // Todo lo demás entra en 3D según avanza el scroll
-  const targets = '.section h2, .featured-heading h3, .menu-card, .specialty-grid .featured-card, .terrace-photo, .reviews-summary, .location-map, .location-details';
+  const targets = '.section h2, .featured-heading h3, .specialty-grid .featured-card, .terrace-photo, .reviews-summary, .location-map, .location-details';
   function update3d() {
     const viewport = window.innerHeight;
     document.querySelectorAll(targets).forEach((element, index) => {
       const box = element.getBoundingClientRect();
       if (box.top > viewport * 1.3 || box.bottom < -viewport * .3) return;
       element.classList.add('d3');
-      const delay = element.classList.contains('menu-card') ? (box.left / window.innerWidth) * 90 : 0;
-      element.style.setProperty('--in', clamp((viewport - box.top - delay) / (viewport * .38)).toFixed(3));
+      element.style.setProperty('--in', clamp((viewport - box.top) / (viewport * .38)).toFixed(3));
       element.style.setProperty('--dir', index % 2 ? 1 : -1);
     });
     const band = ribbon.parentElement.getBoundingClientRect();
@@ -147,7 +146,6 @@
   };
   window.addEventListener('scroll', queueFrame, { passive: true });
   window.addEventListener('resize', () => { measureOpening(); queueFrame(); });
-  new MutationObserver(queueFrame).observe(document.getElementById('menuGrid'), { childList: true });
   window.addEventListener('load', measureOpening);
   document.fonts?.ready.then(measureOpening);
   measureOpening();
@@ -172,7 +170,7 @@
       tilted = null;
     };
     document.addEventListener('pointermove', event => {
-      const card = event.target.closest?.('.menu-card, .specialty-grid .featured-card, .review-item');
+      const card = event.target.closest?.('.specialty-grid .featured-card, .review-item');
       if (card !== tilted) release();
       if (!card) return;
       tilted = card;

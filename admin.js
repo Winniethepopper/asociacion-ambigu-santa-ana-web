@@ -240,6 +240,10 @@
           <label>Imagen<input name="image" type="file" accept="image/*"></label>
         </div>
         <label>Descripción<textarea name="desc" maxlength="300" rows="2">${esc(p.desc)}</textarea></label>
+        <div class="grid2">
+          <label>Opciones <small>p. ej. «Pan blanco o integral»</small><input name="options" maxlength="120" value="${esc(p.options || '')}"></label>
+          <label>Suplementos <small>uno por línea: Queso | 0,50</small><textarea name="extras" rows="2">${esc((p.extras || []).map(e => `${e.name}${e.price === null ? '' : ` | ${String(e.price).replace('.', ',')}`}`).join('\n'))}</textarea></label>
+        </div>
         <div class="checks">
           <label class="check"><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Disponible en la carta</label>
           <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}> Producto destacado</label>
@@ -272,7 +276,7 @@
     },
     carta() {
       if (editing) {
-        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, special: false } : draft.products.find(x => x.id === editing);
+        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, special: false, options: '', extras: [] } : draft.products.find(x => x.id === editing);
         return productForm(p, editing === 'new');
       }
       const groups = draft.categories.map(c => [c, draft.products.filter(p => p.category === c.name)]);
@@ -296,10 +300,10 @@
         <form class="ceo-form inline" data-form="newcat"><label>Nueva categoría<input name="name" maxlength="40" required></label><button class="gold">+ NUEVA CATEGORÍA</button></form>
         <div class="plist">${draft.categories.map((c, i) => `
           <div class="prow${c.hidden ? ' off' : ''}">
-            <div class="pinfo"><b>${esc(c.name)}</b><small>${draft.products.filter(p => p.category === c.name).length} productos${c.hidden ? ' · oculta' : ''}</small></div>
+            <div class="pinfo"><b>${esc(c.name)}</b><small>${draft.products.filter(p => p.category === c.name).length} productos${c.hidden ? ' · oculta' : ''}${c.desc ? ` · ${esc(c.desc)}` : ''}</small></div>
             <div class="pbtn">
               <button data-cmove="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button data-cmove="${i}" data-dir="1" ${i === draft.categories.length - 1 ? 'disabled' : ''}>↓</button>
-              <button data-crename="${i}">Renombrar</button><button data-chide="${i}">${c.hidden ? 'Mostrar' : 'Ocultar'}</button><button class="danger" data-cdel="${i}">Eliminar</button>
+              <button data-crename="${i}">Renombrar</button><button data-cdesc="${i}">Descripción</button><button data-chide="${i}">${c.hidden ? 'Mostrar' : 'Ocultar'}</button><button class="danger" data-cdel="${i}">Eliminar</button>
             </div>
           </div>`).join('')}</div>`;
     },
@@ -493,6 +497,11 @@
       if (draft.categories.some(x => x.name.toLowerCase() === name.toLowerCase())) return status('Ya existe una categoría con ese nombre.', true);
       return mutate(() => { draft.products.forEach(p => { if (p.category === c.name) p.category = name; }); c.name = name; });
     }
+    if (d.cdesc !== undefined) {
+      const c = draft.categories[d.cdesc], text = prompt('Descripción breve de la categoría (opcional, vacío para quitarla)', c.desc || '');
+      if (text !== null) mutate(() => { c.desc = text.trim().slice(0, 160); });
+      return;
+    }
     if (d.cdel !== undefined) {
       const c = draft.categories[d.cdel], n = draft.products.filter(p => p.category === c.name).length;
       if (n) return status(`«${c.name}» tiene ${n} productos. Muévelos a otra categoría antes de eliminarla.`, true);
@@ -521,13 +530,14 @@
     if (form.dataset.form === 'newcat') {
       const name = String(data.get('name')).trim().slice(0, 40);
       if (!name || name.toLowerCase() === 'todas' || draft.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) return status('Escribe un nombre de categoría que no exista.', true);
-      return mutate(() => draft.categories.push({ name, hidden: false }));
+      return mutate(() => draft.categories.push({ name, hidden: false, desc: '' }));
     }
     const isNew = form.dataset.id === 'new';
     const priceText = String(data.get('price')).trim();
     const price = priceText === '' ? null : Number(priceText);
     if (price !== null && !(price >= 0)) return status('El precio no es válido.', true);
-    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special') };
+    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120),
+      extras: String(data.get('extras')).split('\n').map(line => { const [name, price] = line.split('|'); const value = price === undefined || price.trim() === '' ? null : Number(price.trim().replace(',', '.')); return { name: (name || '').trim().slice(0, 60), price: Number.isFinite(value) && value >= 0 ? value : null }; }).filter(e => e.name).slice(0, 8) };
     if (!fields.name) return status('El producto necesita un nombre.', true);
     try {
       const file = form.elements.image.files[0];
