@@ -39,20 +39,40 @@
   window.addEventListener('resize', queueScroll);
   onScroll();
 
+  // Contadores: suben de 0 al valor mostrado la primera vez que se ven
+  function countUp() {
+    [['reviewsCount', 0, 0], ['viewsCount', 0, 0], ['reviewsAverage', 1, 1]].forEach(([id, min, decimals]) => {
+      const element = document.getElementById(id);
+      const target = parseFloat(element.textContent.replace(/\./g, '').replace(',', '.'));
+      if (!Number.isFinite(target) || target <= 0) return;
+      const format = value => value.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' });
+      const start = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - start) / 1400);
+        element.textContent = format(target * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(step); else element.textContent = format(target);
+      };
+      requestAnimationFrame(step);
+    });
+  }
   const reviewsSection = document.getElementById('opiniones');
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting) return;
       reviewsSection.classList.add('is-seen');
+      countUp();
       observer.disconnect();
     }, { threshold: .15 }).observe(reviewsSection);
   } else reviewsSection.classList.add('is-seen');
 
-  document.querySelectorAll('[data-review-step]').forEach(button => button.addEventListener('click', () => {
-    const list = document.getElementById('reviewsList');
-    const card = list.firstElementChild;
-    if (card) list.scrollBy({ left: Number(button.dataset.reviewStep) * (card.offsetWidth + 22), behavior: 'smooth' });
-  }));
+  // En móvil, tocar las reseñas las detiene unos segundos para poder leerlas
+  const carousel = document.getElementById('reviewsCarousel');
+  let resume = 0;
+  carousel.addEventListener('pointerdown', () => {
+    carousel.classList.add('is-held');
+    clearTimeout(resume);
+    resume = setTimeout(() => { if (!carousel.querySelector('.review-item.open')) carousel.classList.remove('is-held'); }, 9000);
+  }, { passive: true });
 
   // La portada de la derecha es una copia de la izquierda
   const opening = document.querySelector('.opening');
@@ -150,16 +170,6 @@
   document.fonts?.ready.then(measureOpening);
   measureOpening();
   update3d();
-
-  // Carrusel de reseñas: avanza solo mientras nadie lo está leyendo
-  const reviewList = document.getElementById('reviewsList');
-  setInterval(() => {
-    const box = reviewList.getBoundingClientRect();
-    if (document.hidden || !box.height || box.top < 0 || box.bottom > window.innerHeight ||
-        reviewList.matches(':hover') || reviewList.parentElement.contains(document.activeElement)) return;
-    const atEnd = reviewList.scrollLeft + reviewList.clientWidth >= reviewList.scrollWidth - 8;
-    reviewList.scrollTo({ left: atEnd ? 0 : reviewList.scrollLeft + reviewList.firstElementChild.offsetWidth + 22, behavior: 'smooth' });
-  }, 7000);
 
   if (finePointer) {
     // Inclinación e iluminación de tarjetas (delegado: sirve también para tarjetas nuevas)

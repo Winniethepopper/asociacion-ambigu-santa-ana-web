@@ -42,5 +42,24 @@ on conflict (id) do update set public = true, file_size_limit = 5242880;
 
 drop policy if exists "subir imagenes" on storage.objects;
 drop policy if exists "borrar imagenes" on storage.objects;
-create policy "subir imagenes" on storage.objects for insert to authenticated with check (bucket_id = 'web' and public.es_admin());
+create policy "subir imagenes" on storage.objects for insert to authenticated with check (bucket_id = 'web' and name like 'img/%' and public.es_admin());
 create policy "borrar imagenes" on storage.objects for delete to authenticated using (bucket_id = 'web' and public.es_admin());
+
+-- Datos REALES de Google: solo los escribe la función sync-google-reviews (con la clave de servicio,
+-- que nunca sale de Supabase). Nadie desde la web, ni siquiera el administrador, puede escribir aquí.
+create table if not exists public.google_resenas (
+  id int primary key check (id = 1),
+  resumen jsonb not null default '{}',   -- {rating, reviewCount, mapsUrl}
+  resenas jsonb not null default '[]',   -- [{authorName, rating, text, publishedAt, relativeTime, authorPhotoUrl, authorUrl, reviewUrl}]
+  actualizado timestamptz,
+  error text,
+  check (octet_length(resenas::text) < 200000)
+);
+insert into public.google_resenas (id) values (1) on conflict do nothing;
+alter table public.google_resenas enable row level security;
+drop policy if exists "leer google" on public.google_resenas;
+create policy "leer google" on public.google_resenas for select to anon, authenticated using (true);
+-- (sin políticas de insert/update/delete: solo la clave de servicio puede escribir)
+revoke insert, update, delete on public.google_resenas from anon, authenticated;
+revoke update, delete on public.historial from anon, authenticated;
+revoke insert, delete on public.contenido from anon, authenticated;

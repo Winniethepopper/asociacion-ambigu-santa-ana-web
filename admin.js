@@ -241,6 +241,8 @@
         </div>
         <label>Descripción<textarea name="desc" maxlength="300" rows="2">${esc(p.desc)}</textarea></label>
         <div class="grid2">
+          <label>Ingredientes <small>opcional</small><input name="ingredients" maxlength="200" value="${esc(p.ingredients || '')}"></label>
+          <label>Alérgenos <small>opcional, p. ej. gluten, lácteos</small><input name="allergens" maxlength="160" value="${esc(p.allergens || '')}"></label>
           <label>Opciones <small>p. ej. «Pan blanco o integral»</small><input name="options" maxlength="120" value="${esc(p.options || '')}"></label>
           <label>Suplementos <small>uno por línea: Queso | 0,50</small><textarea name="extras" rows="2">${esc((p.extras || []).map(e => `${e.name}${e.price === null ? '' : ` | ${String(e.price).replace('.', ',')}`}`).join('\n'))}</textarea></label>
         </div>
@@ -276,7 +278,7 @@
     },
     carta() {
       if (editing) {
-        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, special: false, options: '', extras: [] } : draft.products.find(x => x.id === editing);
+        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, special: false, options: '', extras: [], ingredients: '', allergens: '' } : draft.products.find(x => x.id === editing);
         return productForm(p, editing === 'new');
       }
       const groups = draft.categories.map(c => [c, draft.products.filter(p => p.category === c.name)]);
@@ -312,17 +314,13 @@
         const value = key in draft.texts ? draft.texts[key] : (textDefaults[key] ?? '');
         return `<label>${label}${hint ? ` <small>${hint}</small>` : ''}${area ? `<textarea data-text="${key}" rows="3" maxlength="1200">${esc(value)}</textarea>` : `<input data-text="${key}" maxlength="200" value="${esc(value)}">`}</label>`;
       };
-      const f = draft.figures;
       return `
         <div class="ceo-form"><h3>Portada</h3><div class="grid2">${field('title1', 'Título principal (parte 1)')}${field('title2', 'Título principal (parte 2, en dorado)')}${field('hero-place', 'Texto sobre el título')}${field('subtitle', 'Subtítulo')}</div>${field('hero-text', 'Texto de presentación', true)}
         <div class="grid2">${field('btn-menu', 'Botón principal')}${field('btn-directions', 'Botón «Cómo llegar»')}${field('menu-title', 'Título de la carta')}${field('promo', 'Mensaje promocional (franja dorada)', true, 'vacío = no se muestra')}</div></div>
         <div class="ceo-form"><h3>Negocio</h3>${field('about', 'Descripción / biografía del negocio', true, 'vacío = no se muestra')}<div class="grid2">${field('brand1', 'Nombre del logo (línea 1)')}${field('brand2', 'Nombre del logo (línea 2)')}${field('footer-brand', 'Nombre en el pie')}${field('phone', 'Teléfono')}</div>${field('address', 'Dirección', true)}${field('hours', 'Horarios', true, 'vacío = no se muestra')}
         <div class="grid2">${field('social-instagram', 'Instagram (enlace https://…)')}${field('social-facebook', 'Facebook (enlace)')}${field('social-tiktok', 'TikTok (enlace)')}${field('social-whatsapp', 'WhatsApp (enlace)')}</div></div>
         <div class="ceo-form"><h3>Textos de secciones y botones</h3><div class="grid2">${['specialty-title:Título de especialidades', 'specialty-text:Texto de especialidades', 'space-title:Título «Más que una carta»', 'dining-title:Título comedor', 'dining-text:Texto comedor', 'terrace-title:Título terraza', 'terrace-text:Texto terraza', 'location-title:Título ubicación', 'location-text:Texto ubicación', 'btn-location:Botón localización', 'btn-call:Botón llamar', 'nav-inicio:Menú: Inicio', 'nav-carta:Menú: Carta', 'nav-especialidades:Menú: Especialidades', 'nav-espacio:Menú: Nuestro espacio', 'nav-opiniones:Menú: Opiniones', 'nav-ubicacion:Menú: Ubicación', 'nav-contacto:Menú: Contacto'].map(s => { const [k, l] = s.split(':'); return field(k, l); }).join('')}</div></div>
-        <div class="ceo-form"><h3>Cifras de Google (se actualizan a mano)</h3><p class="hint">Si conectas el servicio de reseñas, estas cifras las pone Google automáticamente.</p><div class="grid2">
-          <label>Reseñas totales<input data-fig="count" type="number" min="0" value="${f.count}"></label><label>Valoración media (0–5)<input data-fig="average" type="number" min="0" max="5" step="0.1" value="${f.average}"></label>
-          <label>Visualizaciones<input data-fig="views" type="number" min="0" value="${f.views}"></label><label>Texto de visualizaciones<input data-fig="viewsLabel" maxlength="100" value="${esc(f.viewsLabel)}"></label>
-          <label>Nota de fecha<input data-fig="note" maxlength="160" value="${esc(f.note)}"></label></div></div>`;
+        <div class="ceo-form"><h3>Datos de Google</h3><p class="hint">La puntuación, el número de reseñas y las reseñas proceden de Google y no se pueden editar aquí. Se sincronizan con la función descrita en GOOGLE.md.</p></div>`;
     },
     imagenes() {
       const card = (id, title, fallback) => {
@@ -397,7 +395,6 @@
     Object.keys({ ...before.texts, ...after.texts }).forEach(k => { if ((before.texts[k] ?? '') !== (after.texts[k] ?? '')) out.push({ t: `Texto «${k}» cambiado`, d: String(after.texts[k] ?? '').slice(0, 80) }); });
     if (JSON.stringify(before.photos) !== JSON.stringify(after.photos)) out.push({ t: 'Imágenes modificadas', d: '' });
     if (JSON.stringify(before.weeklyMenu) !== JSON.stringify(after.weeklyMenu)) out.push({ t: 'Menú semanal modificado', d: after.weeklyMenu.visible ? 'Visible' : 'Oculto' });
-    if (JSON.stringify(before.figures) !== JSON.stringify(after.figures)) out.push({ t: 'Cifras de Google modificadas', d: '' });
     return out.slice(0, 40);
   }
 
@@ -536,7 +533,7 @@
     const priceText = String(data.get('price')).trim();
     const price = priceText === '' ? null : Number(priceText);
     if (price !== null && !(price >= 0)) return status('El precio no es válido.', true);
-    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120),
+    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120), ingredients: String(data.get('ingredients')).trim().slice(0, 200), allergens: String(data.get('allergens')).trim().slice(0, 160),
       extras: String(data.get('extras')).split('\n').map(line => { const [name, price] = line.split('|'); const value = price === undefined || price.trim() === '' ? null : Number(price.trim().replace(',', '.')); return { name: (name || '').trim().slice(0, 60), price: Number.isFinite(value) && value >= 0 ? value : null }; }).filter(e => e.name).slice(0, 8) };
     if (!fields.name) return status('El producto necesita un nombre.', true);
     try {
@@ -554,7 +551,6 @@
     const t = event.target; if (!panelRoot?.contains(t)) return;
     const refresh = () => { $('.ceo-dirty', panelRoot).hidden = !isDirty(); panelRoot.querySelectorAll('[data-act="publish"],[data-act="discard"]').forEach(b => { b.disabled = !isDirty(); }); };
     if (t.dataset.text) { draft.texts[t.dataset.text] = t.value; if (t.value === (textDefaults[t.dataset.text] ?? '')) delete draft.texts[t.dataset.text]; refresh(); }
-    else if (t.dataset.fig) { const k = t.dataset.fig; draft.figures[k] = t.type === 'number' ? (t.value === '' ? 0 : Number(t.value)) : t.value; refresh(); }
     else if (t.dataset.wm && t.type !== 'checkbox') { draft.weeklyMenu[t.dataset.wm] = t.value; refresh(); }
     else if (t.dataset.photoAdj) { setPhoto(t.dataset.photoAdj, { [t.dataset.k]: Number(t.value) }); refresh(); }
   });

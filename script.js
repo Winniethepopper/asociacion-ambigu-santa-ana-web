@@ -68,6 +68,7 @@ const reviewsAverageElement = byId('reviewsAverage');
 const reviewsStarsElement = byId('reviewsStars');
 const reviewsStatusElement = byId('reviewsStatus');
 const reviewsListElement = byId('reviewsList');
+const reviewsCarouselElement = byId('reviewsCarousel');
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 const reviewCountFormat = new Intl.NumberFormat('es-ES');
 const reviewRatingFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -92,6 +93,7 @@ let featuredCarouselIndex = 0;
 let featuredCarouselVisibleCount = 0;
 let lastPhotoTrigger = null;
 let reviewsFetchInProgress = false;
+let googleLive = false;
 let currentReviewCount = 0;
 let hasLoadedReviewCount = false;
 let reviewCountAnimationFrame = 0;
@@ -247,6 +249,20 @@ function renderGoogleReviews(payload) {
     text.className = 'review-text';
     text.textContent = review.text.trim() || 'Valoración sin comentario.';
     item.append(text);
+    if (review.text.trim().length > 170) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'review-more';
+      more.textContent = 'Leer más';
+      more.setAttribute('aria-expanded', 'false');
+      more.addEventListener('click', () => {
+        const open = item.classList.toggle('open');
+        more.textContent = open ? 'Leer menos' : 'Leer más';
+        more.setAttribute('aria-expanded', String(open));
+        reviewsCarouselElement.classList.toggle('is-held', Boolean(reviewsListElement.querySelector('.review-item.open')));
+      });
+      item.append(more);
+    }
     if (review.translated) {
       const note = document.createElement('span');
       note.className = 'review-date';
@@ -274,7 +290,11 @@ function renderGoogleReviews(payload) {
     reviewsListElement.append(item);
   });
 
-  document.getElementById('reviewsCarousel').hidden = payload.reviews.length === 0;
+  googleLive = true;
+  reviewsCarouselElement.hidden = payload.reviews.length === 0;
+  reviewsCarouselElement.classList.remove('is-loading');
+  startReviewRoll();
+  updateReviewsSchema(payload);
   document.getElementById('reviewsOrder').textContent = payload.source === 'places'
     ? 'Google ordena estas reseñas por relevancia y permite mostrar un máximo de cinco.'
     : 'Reseñas de Google ordenadas de la más reciente a la más antigua, sin filtrar por puntuación.';
@@ -312,7 +332,7 @@ async function loadGoogleReviews() {
 }
 
 function initializeGoogleReviews() {
-  if (!reviewsEndpoint) return;
+  if (!reviewsEndpoint) { loadSupabaseReviews(); return; }
 
   try {
     if (new URL(reviewsEndpoint, window.location.href).protocol !== 'https:') {
@@ -329,6 +349,52 @@ function initializeGoogleReviews() {
     if (document.visibilityState === 'visible') loadGoogleReviews();
   });
   window.setInterval(loadGoogleReviews, 15 * 60 * 1000);
+}
+
+// Carrusel vertical continuo: la lista se duplica y sube despacio; se detiene al pasar el ratón, tocar o abrir una reseña
+function startReviewRoll() {
+  reviewsListElement.querySelectorAll('.is-clone').forEach(clone => clone.remove());
+  const items = [...reviewsListElement.children];
+  const rolls = items.length >= 3;
+  reviewsListElement.classList.toggle('is-rolling', rolls);
+  if (!rolls) return;
+  items.forEach(item => {
+    const clone = item.cloneNode(true);
+    clone.classList.add('is-clone');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.inert = true;
+    reviewsListElement.append(clone);
+  });
+  reviewsListElement.style.setProperty('--roll', `${items.length * 11}s`);
+}
+
+// AggregateRating solo con datos que proceden de Google
+function updateReviewsSchema(payload) {
+  if (!payload.rating || !payload.reviewCount) return;
+  const node = document.getElementById('schemaLocal');
+  try {
+    const data = JSON.parse(node.textContent);
+    data.aggregateRating = { '@type': 'AggregateRating', ratingValue: payload.rating, reviewCount: payload.reviewCount, bestRating: 5 };
+    node.textContent = JSON.stringify(data);
+  } catch { /* sin datos estructurados */ }
+}
+
+// Reseñas reales: las copia en Supabase la función sync-google-reviews (ver GOOGLE.md)
+async function loadSupabaseReviews() {
+  if (!config.supabaseUrl) return;
+  reviewsCarouselElement.hidden = false;
+  reviewsCarouselElement.classList.add('is-loading');
+  try {
+    const response = await fetch(`${config.supabaseUrl}/rest/v1/google_resenas?id=eq.1&select=resumen,resenas,actualizado`, { headers: { apikey: config.supabaseKey } });
+    if (!response.ok) throw new Error();
+    const [row] = await response.json();
+    if (!row || !row.resumen?.reviewCount) throw new Error();
+    renderGoogleReviews(normalizeReviewsPayload({ source: 'places', rating: row.resumen.rating ?? null, reviewCount: row.resumen.reviewCount, reviews: row.resenas || [], updatedAt: row.actualizado }));
+  } catch {
+    // Aún sin datos de Google: se mantienen las cifras de la ficha y no se enseña nada inventado
+    reviewsCarouselElement.hidden = true;
+    reviewsCarouselElement.classList.remove('is-loading');
+  }
 }
 
 function escapeHtml(value) {
@@ -355,7 +421,7 @@ function defaultSite() {
   return {
     products: menuItems.map(item => ({
       id: item.image, name: item.name, category: item.category, price: item.price, desc: item.desc,
-      visible: true, featured: featuredProductIds.includes(item.image), special: specialtyProductIds.includes(item.image), options: '', extras: []
+      visible: true, featured: featuredProductIds.includes(item.image), special: specialtyProductIds.includes(item.image), options: '', extras: [], ingredients: '', allergens: ''
     })),
     categories: [...new Set(menuItems.map(item => item.category))].map(name => ({ name, hidden: false, desc: '' })),
     texts: {},
@@ -389,6 +455,8 @@ function normalizeSite(raw) {
       featured: p.featured === true,
       special: p.special === true,
       options: text(p.options, 120),
+      ingredients: text(p.ingredients, 200),
+      allergens: text(p.allergens, 160),
       extras: (Array.isArray(p.extras) ? p.extras : []).slice(0, 8).map(e => ({ name: text(e?.name, 60).trim(), price: number(e?.price, 0, 1000, null) })).filter(e => e.name)
     }));
   }
@@ -423,16 +491,6 @@ function normalizeSite(raw) {
       date: text(menu.date, 80),
       message: text(menu.message, 600),
       images: (Array.isArray(menu.images) ? menu.images : []).slice(0, 2).map(image => isImageRef(image) ? image : '')
-    };
-  }
-  const f = raw.figures;
-  if (f && typeof f === 'object') {
-    site.figures = {
-      count: number(f.count, 0, 1e7, figureDefaults.count),
-      average: number(f.average, 0, 5, figureDefaults.average),
-      views: number(f.views, 0, 1e9, figureDefaults.views),
-      viewsLabel: text(f.viewsLabel, 100, figureDefaults.viewsLabel),
-      note: text(f.note, 160, figureDefaults.note)
     };
   }
   return site;
@@ -655,6 +713,8 @@ function dishMarkup(item, index, star) {
         <h3>${name}</h3>
         ${getProductDescription(item) ? `<p class="dish-desc">${escapeHtml(getProductDescription(item))}</p>` : ''}
         ${item.options ? `<p class="dish-opts">${escapeHtml(item.options)}</p>` : ''}
+        ${item.ingredients ? `<p class="dish-meta"><b>Ingredientes:</b> ${escapeHtml(item.ingredients)}</p>` : ''}
+        ${item.allergens ? `<p class="dish-meta"><b>Alérgenos:</b> ${escapeHtml(item.allergens)}</p>` : ''}
         ${extras ? `<ul class="dish-extras">${extras}</ul>` : ''}
       </div>
       <span class="dish-price">${formatPrice(getProductPrice(item))}</span>
@@ -841,7 +901,7 @@ function applyTexts() {
 }
 
 function renderFigures() {
-  if (reviewsEndpoint) return; // con el servicio de Google mandan sus datos
+  if (googleLive) return; // con datos reales de Google, mandan ellos
   const f = site.figures;
   reviewsCountElement.textContent = reviewCountFormat.format(f.count);
   reviewsAverageElement.textContent = reviewRatingFormat.format(f.average);

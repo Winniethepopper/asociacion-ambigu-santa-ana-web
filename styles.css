@@ -233,19 +233,13 @@ h2 { margin: 0 0 14px; font-size: clamp(2.7rem, 6.5vw, 5.4rem); line-height: 1; 
 .reviews-source { margin: 22px 0 0; font-size: .82rem; color: #ddcdb0; }
 .reviews-summary-copy { max-width: 36em; margin: 26px 0 0; font: 600 1.35rem/1.6 var(--display); color: var(--beige); }
 .reviews-status { color: var(--gold); }
-.reviews-carousel { margin-top: 44px; }
 .reviews-order { font-size: .82rem; color: #ddcdb0; }
-.reviews-list { display: flex; gap: 22px; margin: 0; padding: 14px 4px 30px; overflow-x: auto; list-style: none; scroll-snap-type: x mandatory; perspective: 1200px; scrollbar-width: thin; }
-.review-item { display: flex; flex: 0 0 min(370px, 85%); flex-direction: column; gap: 12px; padding: 28px; border: 1px solid rgba(205, 167, 92, .3); border-radius: 14px; background: linear-gradient(160deg, #2b231d, #1b1613); box-shadow: 0 30px 40px -28px #000; scroll-snap-align: start; transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); transition: transform .2s; }
 .review-item-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .review-avatar { width: 42px; height: 42px; border-radius: 50%; }
 .review-author { font-weight: 700; }
 .review-item-stars { width: 100%; color: var(--gold); letter-spacing: .1em; }
-.review-text { max-height: 12em; margin: 0; overflow-y: auto; white-space: pre-line; }
 .review-date { font-size: .82rem; color: #ddcdb0; }
 .review-source-link { margin-top: auto; font-size: .85rem; color: var(--gold); text-decoration: underline; }
-.reviews-arrows { display: flex; gap: 10px; }
-.reviews-arrows button { width: 48px; height: 48px; border: 1px solid rgba(244, 236, 221, .4); border-radius: 50%; background: none; color: var(--cream); font-size: 1.5rem; cursor: pointer; }
 .reviews-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
 
 /* ---------- ubicación y pie ---------- */
@@ -457,3 +451,21 @@ main, .footer { overflow-x: clip; }
 .dish { align-self: start; }
 .is-pinned .carta-panel.tight .dish.is-star .dish-photo { height: clamp(110px, 20vh, 200px); }
 @media (max-width: 700px) { .dish.is-star .dish-photo { height: auto; aspect-ratio: 4 / 3; } }
+
+/* ---------- reseñas: carrusel vertical continuo ---------- */
+.reviews-carousel { position: relative; max-width: 720px; height: clamp(380px, 62vh, 560px); margin-top: 44px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); }
+.reviews-list { margin: 0; padding: 0; list-style: none; }
+.reviews-list.is-rolling { animation: roll var(--roll, 40s) linear infinite; will-change: transform; }
+@keyframes roll { to { transform: translate3d(0, -50%, 0); } }
+.reviews-carousel:hover .is-rolling, .reviews-carousel:focus-within .is-rolling, .reviews-carousel.is-held .is-rolling { animation-play-state: paused; }
+.reviews-list:not(.is-rolling) { height: 100%; overflow-y: auto; padding-block: 20px; }
+.review-item { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 24px 26px; border: 1px solid rgba(205, 167, 92, .3); border-radius: 14px; background: linear-gradient(160deg, #2b231d, #1b1613); box-shadow: 0 24px 34px -26px #000; }
+.review-text { display: -webkit-box; margin: 0; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; white-space: pre-line; }
+.review-item.open .review-text { display: block; -webkit-line-clamp: unset; }
+.review-more { align-self: flex-start; min-height: 40px; padding: 0; border: 0; background: none; color: var(--gold); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.reviews-skeleton { display: none; }
+.reviews-carousel.is-loading .reviews-skeleton { display: grid; gap: 18px; }
+.reviews-skeleton i { height: 130px; border-radius: 14px; background: linear-gradient(100deg, #231c17 30%, #34291f 50%, #231c17 70%) 0 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.dish-meta { margin: 4px 0 0; font-size: .82rem; color: var(--earth); }
+.dish.is-star .dish-meta { color: var(--beige); }
