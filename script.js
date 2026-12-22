@@ -151,10 +151,35 @@ function normalizeReviewsPayload(payload) {
     throw new Error('La lista de reseñas no es válida.');
   }
 
-  const reviews = payload.reviews.slice(0, 12);
+  // La Edge Function super-handler devuelve la estructura oficial de Google Places:
+  // review.author.name / photoUri / uri, review.publishTime y review.relativePublishTimeDescription.
+  // Aquí la adaptamos al formato que utiliza el renderizador de la web.
+  const reviews = payload.reviews.slice(0, 5).map(review => ({
+    authorName: typeof review?.author?.name === 'string'
+      ? review.author.name.trim()
+      : 'Usuario de Google',
+    authorPhotoUrl: typeof review?.author?.photoUri === 'string'
+      ? review.author.photoUri
+      : '',
+    authorUrl: typeof review?.author?.uri === 'string'
+      ? review.author.uri
+      : '',
+    text: typeof review?.text === 'string' ? review.text.trim() : '',
+    rating: typeof review?.rating === 'number' ? review.rating : 0,
+    publishedAt: typeof review?.publishTime === 'string'
+      ? review.publishTime
+      : '',
+    relativeTime: typeof review?.relativePublishTimeDescription === 'string'
+      ? review.relativePublishTimeDescription
+      : '',
+    reviewUrl: typeof review?.googleMapsUri === 'string'
+      ? review.googleMapsUri
+      : '',
+    translated: false
+  }));
+
   if (reviews.some(review => (
-    !review ||
-    typeof review.authorName !== 'string' ||
+    !review.authorName ||
     typeof review.text !== 'string' ||
     typeof review.rating !== 'number' ||
     !Number.isFinite(review.rating) ||
@@ -165,10 +190,11 @@ function normalizeReviewsPayload(payload) {
   }
 
   const meta = {
-    source: payload.source === 'places' ? 'places' : 'business_profile',
+    source: 'places',
     updatedAt: typeof payload.updatedAt === 'string' ? payload.updatedAt : '',
     stale: payload.stale === true
   };
+
   return { rating, reviewCount, reviews, ...meta };
 }
 
@@ -226,6 +252,7 @@ function renderGoogleReviews(payload) {
       photo.referrerPolicy = 'no-referrer';
       heading.append(photo);
     }
+
     const author = document.createElement(safeUrl(review.authorUrl) ? 'a' : 'span');
     author.className = 'review-author';
     author.textContent = review.authorName.trim();
@@ -249,6 +276,7 @@ function renderGoogleReviews(payload) {
     text.className = 'review-text';
     text.textContent = review.text.trim() || 'Valoración sin comentario.';
     item.append(text);
+
     if (review.text.trim().length > 170) {
       const more = document.createElement('button');
       more.type = 'button';
@@ -259,15 +287,12 @@ function renderGoogleReviews(payload) {
         const open = item.classList.toggle('open');
         more.textContent = open ? 'Leer menos' : 'Leer más';
         more.setAttribute('aria-expanded', String(open));
-        reviewsCarouselElement.classList.toggle('is-held', Boolean(reviewsListElement.querySelector('.review-item.open')));
+        reviewsCarouselElement.classList.toggle(
+          'is-held',
+          Boolean(reviewsListElement.querySelector('.review-item.open'))
+        );
       });
       item.append(more);
-    }
-    if (review.translated) {
-      const note = document.createElement('span');
-      note.className = 'review-date';
-      note.textContent = 'Traducida por Google';
-      item.append(note);
     }
 
     const dateText = formatReviewDate(review);
@@ -287,6 +312,7 @@ function renderGoogleReviews(payload) {
       link.textContent = 'Ver en Google Maps';
       item.append(link);
     }
+
     reviewsListElement.append(item);
   });
 
@@ -295,15 +321,22 @@ function renderGoogleReviews(payload) {
   reviewsCarouselElement.classList.remove('is-loading');
   startReviewRoll();
   updateReviewsSchema(payload);
-  document.getElementById('reviewsOrder').textContent = payload.source === 'places'
-    ? 'Google ordena estas reseñas por relevancia y permite mostrar un máximo de cinco.'
-    : 'Reseñas de Google ordenadas de la más reciente a la más antigua, sin filtrar por puntuación.';
+
+  const orderElement = document.getElementById('reviewsOrder');
+  if (orderElement) {
+    orderElement.textContent = 'Google ordena estas reseñas por relevancia y permite mostrar un máximo de cinco.';
+  }
+
   const updated = new Date(payload.updatedAt);
   const stamp = Number.isNaN(updated.getTime())
     ? ''
     : ` Última actualización: ${updated.toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}.`;
-  document.getElementById('reviewsSource').textContent =
-    `Datos de Google.${stamp}${payload.stale ? ' No se ha podido actualizar; se muestra la última copia válida.' : ''}`;
+
+  const sourceElement = document.getElementById('reviewsSource');
+  if (sourceElement) {
+    sourceElement.textContent =
+      `Datos de Google.${stamp}${payload.stale ? ' No se ha podido actualizar; se muestra la última copia válida.' : ''}`;
+  }
 
   setReviewsStatus(payload.reviews.length ? '' : 'No hay reseñas recientes disponibles.');
 }
@@ -315,15 +348,22 @@ async function loadGoogleReviews() {
 
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 10000);
+
   try {
     const response = await fetch(reviewsEndpoint, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
       signal: controller.signal
     });
-    if (!response.ok) throw new Error(`El servicio de reseñas respondió ${response.status}.`);
-    renderGoogleReviews(normalizeReviewsPayload(await response.json()));
-  } catch {
+
+    if (!response.ok) {
+      throw new Error(`El servicio de reseñas respondió ${response.status}.`);
+    }
+
+    const data = await response.json();
+    renderGoogleReviews(normalizeReviewsPayload(data));
+  } catch (error) {
+    console.error('Error cargando reseñas de Google:', error);
     setReviewsStatus('No se han podido cargar las reseñas.', 'error');
   } finally {
     window.clearTimeout(timeout);
@@ -332,7 +372,12 @@ async function loadGoogleReviews() {
 }
 
 function initializeGoogleReviews() {
-  if (!reviewsEndpoint) { loadSupabaseReviews(); return; }
+  // Las reseñas se cargan exclusivamente desde la Edge Function de Supabase.
+  // Ya no se utiliza /rest/v1/google_resenas.
+  if (!reviewsEndpoint) {
+    setReviewsStatus('No se ha configurado el servicio de reseñas.', 'error');
+    return;
+  }
 
   try {
     if (new URL(reviewsEndpoint, window.location.href).protocol !== 'https:') {
@@ -345,9 +390,11 @@ function initializeGoogleReviews() {
   }
 
   loadGoogleReviews();
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') loadGoogleReviews();
   });
+
   window.setInterval(loadGoogleReviews, 15 * 60 * 1000);
 }
 
@@ -372,29 +419,17 @@ function startReviewRoll() {
 function updateReviewsSchema(payload) {
   if (!payload.rating || !payload.reviewCount) return;
   const node = document.getElementById('schemaLocal');
+  if (!node) return;
   try {
     const data = JSON.parse(node.textContent);
-    data.aggregateRating = { '@type': 'AggregateRating', ratingValue: payload.rating, reviewCount: payload.reviewCount, bestRating: 5 };
+    data.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: payload.rating,
+      reviewCount: payload.reviewCount,
+      bestRating: 5
+    };
     node.textContent = JSON.stringify(data);
   } catch { /* sin datos estructurados */ }
-}
-
-// Reseñas reales: las copia en Supabase la función sync-google-reviews (ver GOOGLE.md)
-async function loadSupabaseReviews() {
-  if (!config.supabaseUrl) return;
-  reviewsCarouselElement.hidden = false;
-  reviewsCarouselElement.classList.add('is-loading');
-  try {
-    const response = await fetch(`${config.supabaseUrl}/rest/v1/google_resenas?id=eq.1&select=resumen,resenas,actualizado`, { headers: { apikey: config.supabaseKey } });
-    if (!response.ok) throw new Error();
-    const [row] = await response.json();
-    if (!row || !row.resumen?.reviewCount) throw new Error();
-    renderGoogleReviews(normalizeReviewsPayload({ source: 'places', rating: row.resumen.rating ?? null, reviewCount: row.resumen.reviewCount, reviews: row.resenas || [], updatedAt: row.actualizado }));
-  } catch {
-    // Aún sin datos de Google: se mantienen las cifras de la ficha y no se enseña nada inventado
-    reviewsCarouselElement.hidden = true;
-    reviewsCarouselElement.classList.remove('is-loading');
-  }
 }
 
 function escapeHtml(value) {
