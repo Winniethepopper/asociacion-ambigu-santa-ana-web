@@ -1,0 +1,15 @@
+{
+  "name": "Asociación Ambigú Santa Ana",
+  "short_name": "Santa Ana",
+  "description": "Carta, horario y ubicación de la Asociación Ambigú Santa Ana, en Linares (Jaén).",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14110f",
+  "theme_color": "#14110f",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

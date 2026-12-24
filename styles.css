@@ -1,4 +1,6 @@
 /* Santa Ana: carbón, crema, beige, naranja tostado, oro y tierra */
+@font-face { font-family: Fraunces; src: url("assets/fonts/fraunces.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Figtree; src: url("assets/fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
 :root {
   --carbon: #14110f;
   --carbon-2: #1e1915;
@@ -469,3 +471,32 @@ main, .footer { overflow-x: clip; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .dish-meta { margin: 4px 0 0; font-size: .82rem; color: var(--earth); }
 .dish.is-star .dish-meta { color: var(--beige); }
+
+/* ---------- horario, alérgenos, mapa y aviso legal ---------- */
+.open-status { display: inline-flex; align-items: center; gap: 8px; font-size: .95rem; font-weight: 700; }
+.open-status::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--toast); }
+.open-status.is-open-now::before { background: #5fa35a; }
+.cover-band .open-status { margin-top: 6px; }
+.schedule { margin-top: 18px; }
+.schedule > span { display: flex; }
+.schedule-list { margin: 8px 0 0; font-size: .95rem; }
+.schedule-list div { display: flex; justify-content: space-between; gap: 20px; padding: 6px 0; border-bottom: 1px solid rgba(86, 64, 47, .22); }
+.schedule-list dt { color: var(--earth); }
+.schedule-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.schedule-closures { margin: 10px 0 0; font-size: .9rem; color: var(--toast-dark); }
+.allergen-note { margin: 18px 0 0; padding-bottom: 28px; font-size: .9rem; color: var(--earth); }
+.map-consent { display: grid; place-content: center; justify-items: center; gap: 18px; height: 100%; padding: 24px; text-align: center; }
+.map-consent p { max-width: 30em; margin: 0; color: var(--earth); }
+.link-btn { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn:hover { color: var(--gold); }
+.legal-dialog { width: min(720px, 94vw); max-height: 88dvh; padding: 32px; overflow: auto; border: 0; border-radius: 16px; background: var(--cream); color: var(--ink); font-weight: 500; font-size: 1rem; }
+.legal-dialog::backdrop { background: rgba(10, 7, 5, .8); }
+.legal-dialog h2 { margin-right: 50px; font-size: 2rem; line-height: 1.1; }
+.legal-dialog h3 { margin: 24px 0 6px; font-size: 1.2rem; }
+.legal-dialog p { margin: 0 0 10px; }
+.legal-dialog ul { margin: 0; padding-left: 20px; }
+.noscript { padding: 24px; background: var(--gold); color: var(--carbon); text-align: center; }
+@media (max-width: 700px) {
+  .location-intro { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .legal-dialog { padding: 24px 20px; }
+}

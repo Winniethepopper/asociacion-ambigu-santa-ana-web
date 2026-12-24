@@ -22,6 +22,12 @@ La web sigue siendo estática (GitHub Pages). Una web así **no puede proteger u
 - Seguridad: las reglas de la base de datos (RLS) solo dejan escribir al correo administrador; la web pública solo puede leer. Hay bloqueo progresivo tras 4 fallos, límite propio de Supabase en el servidor, sesión que caduca por inactividad (Configuración: 10 min – 2 h) y botón de cerrar sesión. La contraseña nunca se guarda en el navegador.
 - Si Supabase no responde, la web muestra la última carta que el visitante ya había cargado o la carta de serie.
 
+## Horario, alérgenos, visitas y aviso legal
+- **Horario**: marca cada día como abierto o cerrado, con uno o dos tramos, y añade los festivos. La web muestra «Abierto ahora» o «Cerrado ahora» con la hora de Linares. Los días «Sin indicar» no se muestran.
+- **Alérgenos**: se marcan al editar cada producto. El filtro de la carta aparece cuando hay al menos un producto con alérgenos y nunca enseña productos sin información.
+- **Visitas** (en Estadísticas): si ya tenías Supabase configurado, **vuelve a ejecutar `supabase/setup.sql`** entero una vez para crear el contador. No borra nada. Es un total orientativo: al ser público, alguien podría inflarlo.
+- **Aviso legal**: el nombre del titular, NIF y correo se escriben en «Personalizar web → Negocio».
+
 ## Seguridad: dos avisos
 - Has escrito la contraseña en un chat: **ponle una distinta al crear el usuario** y no la repitas en otros sitios.
 - Los textos del panel (precios, nombres, etc.) son públicos; no escribas nada privado en ellos.

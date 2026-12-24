@@ -63,3 +63,23 @@ create policy "leer google" on public.google_resenas for select to anon, authent
 revoke insert, update, delete on public.google_resenas from anon, authenticated;
 revoke update, delete on public.historial from anon, authenticated;
 revoke insert, delete on public.contenido from anon, authenticated;
+
+-- Contador de páginas vistas: solo un total por día, sin IP, cookies ni identificadores.
+create table if not exists public.visitas (
+  dia date primary key,
+  paginas int not null default 0
+);
+alter table public.visitas enable row level security;
+drop policy if exists "leer visitas" on public.visitas;
+create policy "leer visitas" on public.visitas for select to authenticated using (public.es_admin());
+revoke all on public.visitas from anon, authenticated;
+grant select on public.visitas to authenticated;
+
+-- La web solo puede sumar uno al día actual, a través de esta función
+create or replace function public.registrar_visita() returns void
+language sql security definer set search_path = '' as $$
+  insert into public.visitas (dia, paginas) values ((now() at time zone 'Europe/Madrid')::date, 1)
+  on conflict (dia) do update set paginas = public.visitas.paginas + 1
+$$;
+revoke all on function public.registrar_visita() from public;
+grant execute on function public.registrar_visita() to anon, authenticated;

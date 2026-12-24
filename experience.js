@@ -43,11 +43,14 @@
   function countUp() {
     [['reviewsCount', 0, 0], ['viewsCount', 0, 0], ['reviewsAverage', 1, 1]].forEach(([id, min, decimals]) => {
       const element = document.getElementById(id);
+      // Con datos en directo de Google, script.js ya anima el número: aquí se pisarían
+      if (googleLive && id !== 'viewsCount') return;
       const target = parseFloat(element.textContent.replace(/\./g, '').replace(',', '.'));
       if (!Number.isFinite(target) || target <= 0) return;
       const format = value => value.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' });
       const start = performance.now();
       const step = now => {
+        if (googleLive && id !== 'viewsCount') return;
         const t = Math.min(1, (now - start) / 1400);
         element.textContent = format(target * (1 - Math.pow(1 - t, 3)));
         if (t < 1) requestAnimationFrame(step); else element.textContent = format(target);

@@ -6,7 +6,7 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 
 - `index.html`: contenido y estructura.
 - `styles.css`: diseño responsive, tarjetas de producto y galerías.
-- `script.js`: datos de productos, especialidades, búsqueda, filtros y editor local de fotos.
+- `script.js`: carta de serie, búsqueda, filtros, horario, reseñas y carga de lo publicado desde el panel.
 - `assets/products/` y `assets/products/source/`: fuentes de producto conservadas, incluidas las nuevas imágenes entregadas para la carta.
 - `assets/products/web/`: miniaturas cuadradas WebP de 768 px para cargar la carta con rapidez.
 - `assets/products/4k/`: masters WebP cuadrados de 3840 × 3840 px para ampliar cada producto.
@@ -16,28 +16,23 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 - `assets/products/framed/`: recortes heredados que se conservan como referencia de encuadre; la carta pública ya no los carga.
 - `tools/prepare_images.py`: prepara las versiones web y genera el inventario `image-audit.csv`.
 - `experience.js`: parallax, profundidad y navegación (opcional para que la carta funcione).
-- `editor.css`: estilos del editor.
+- `carta.js`: recorrido horizontal por categorías.
+- `admin.js` y `admin.css`: panel de administración (ver `PANEL.md`).
+- `config.js`: conexión con Supabase. `supabase/setup.sql`: tablas y permisos.
+- `assets/fonts/`: tipografías Fraunces y Figtree servidas desde la propia web.
+- `404.html` y `manifest.webmanifest`: página de error e instalación en el móvil.
 - `assets/products/web-sm/`: miniaturas de 600 px que carga la carta.
-- `data/menu-semanal.json`: menú semanal publicado (ver `MENU_SEMANAL.md`).
 - `assets/favicon.svg`: icono vectorial de la asociación.
 
 ## Actualizar la carta
 
-Para hacer cambios que formen parte de la versión publicada, edita el array `menuItems` de `script.js` y vuelve a publicar el sitio. Las tarjetas destacadas usan los identificadores de los productos, por lo que conservan sus fotos aunque se cambie el nombre desde el editor.
+Carta, precios, alérgenos, fotos, horario, menú semanal y textos se cambian desde el panel (tuerca de la cabecera) y se publican al momento para todo el mundo. Ver `PANEL.md`.
 
-La sección «Menú de la semana» permite cambiar el título, la fecha, el aviso y hasta dos fotos desde el editor de la página. Igual que el resto de ajustes, estos cambios se guardan en IndexedDB de ese navegador y dispositivo; para que aparezcan a todos los visitantes hay que publicarlos en el repositorio. Las fotos iniciales de las migas se encuentran en `assets/weekly/`.
-
-Las imágenes de productos se pueden ampliar al pulsarlas. Si una foto de producto falta o no carga, su tarjeta muestra el aviso «Foto próximamente» en lugar de una imagen rota. Las categorías iniciales se definen en `menuItems`; las creadas desde el editor se guardan en el navegador.
-
-El precio de la bollería casera aparece como «Consultar», ya que no se pudo leer en la carta original.
+El array `menuItems` de `script.js` es la carta de serie: solo se ve mientras no haya nada publicado o si Supabase no responde y el visitante no tiene una copia anterior.
 
 ## Reseñas de Google
 
-Ver `reviews-service/README.md`. La web lee el servicio indicado en `<meta name="google-reviews-endpoint">`; sin él muestra solo las cifras facilitadas por la Asociación. No se simulan reseñas.
-
-## Editar fotos desde la página
-
-Pulsa la tuerca del encabezado para abrir el editor. Puedes editar nombre, descripción, precio y visibilidad de cada producto; cambiar su categoría y fotografía; restaurar, ocultar o encuadrar fotos; crear categorías y añadir productos con su foto; y ordenar la carta. También puedes cambiar la portada y las fotos de la terraza y el comedor. Las subidas conservan el original y crean una versión WebP de calidad 95 para la web; las fuentes pequeñas se amplían como máximo 3× (hasta 3840 px) y las fotos grandes mantienen su resolución. Ambas versiones se guardan en IndexedDB de ese navegador. No se sincronizan con otros dispositivos ni se publican automáticamente en GitHub Pages.
+Ver `GOOGLE.md`. La web lee el servicio indicado en `<meta name="google-reviews-endpoint">`; si no responde, muestra las cifras guardadas en el panel. No se simulan reseñas.
 
 ## Preparar y auditar imágenes
 
@@ -58,6 +53,6 @@ Abre `index.html` en un navegador o sirve la carpeta con cualquier servidor web 
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio en GitHub y sube `index.html`, `styles.css`, `script.js` y toda la carpeta `assets`.
+1. Crea un repositorio en GitHub y sube todos los archivos.
 2. En **Settings → Pages**, elige **Deploy from a branch**, selecciona `main` y la carpeta `/root`, y pulsa **Save**.
 3. GitHub te mostrará la dirección pública de la página en esa misma sección cuando termine de publicarla.

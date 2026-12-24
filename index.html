@@ -20,11 +20,12 @@
   <meta name="twitter:image" content="https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preload" as="image" type="image/avif" href="assets/cover/web/hero-santa-ana.avif" fetchpriority="high" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=60" />
-  <link rel="stylesheet" href="admin.css?v=60" />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fraunces.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/figtree.woff2" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
+  <link rel="stylesheet" href="styles.css?v=61" />
+  <link rel="stylesheet" href="admin.css?v=61" />
   <script type="application/ld+json" id="schemaLocal">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","@id":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#local","alternateName":["El Rincón de Linares","Asociación de Vecinos Santa Ana"],"hasMap":"https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM","sameAs":["https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM"],"url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -90,6 +91,7 @@
                 <div class="eyebrow" data-t="hero-place">LINARES · JAÉN</div>
                 <h1 id="heroTitle"><span data-t="title1">Asociación Ambigú</span> <span class="gold" data-t="title2">Santa Ana</span></h1>
                 <p data-t="hero-text">Tostadas, bocadillos, sándwiches, dulces y bebidas.</p>
+                <span class="open-status" data-open-status hidden></span>
               </div>
               <div class="hero-actions">
                 <a class="btn btn-light" href="#carta" data-open-doors data-t="btn-menu">Descubrir nuestra carta</a>
@@ -142,6 +144,9 @@
             <label><span>Precio</span>
               <select id="priceFilter"><option value="">Todos</option><option value="2">Hasta 2 €</option><option value="3.5">Hasta 3,50 €</option><option value="5">Hasta 5 €</option></select>
             </label>
+            <label id="allergenFilterBox" hidden><span>Alérgenos</span>
+              <select id="allergenFilter"><option value="">Todos</option></select>
+            </label>
             <label><span>Orden</span>
               <select id="sortSelect"><option value="">El de la carta</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select>
             </label>
@@ -181,6 +186,7 @@
         </div>
       </div>
       <div class="container">
+        <p id="allergenNote" class="allergen-note">Si tienes alguna alergia o intolerancia, pregúntanos antes de pedir.</p>
         <div id="emptyState" class="empty-state" hidden>
           <div class="empty-icon">⌕</div>
           <h3>No hemos encontrado ningún producto</h3>
@@ -334,6 +340,12 @@
             <span class="info-label">DIRECCIÓN</span>
             <strong class="pre-line" data-t="address">Pl. Julián Jiménez, 4
 23700 Linares, Jaén</strong>
+            <div id="schedule" class="schedule" hidden>
+              <span class="info-label">HORARIO</span>
+              <span class="open-status" data-open-status hidden></span>
+              <dl id="scheduleList" class="schedule-list"></dl>
+              <p id="scheduleClosures" class="schedule-closures" hidden></p>
+            </div>
             <p class="hours pre-line" data-t="hours" data-optional hidden></p>
           </div>
           <div class="location-actions">
@@ -344,13 +356,10 @@
         </div>
         <div class="location-layout">
           <div class="location-map">
-            <iframe
-              src="https://www.google.com/maps?q=38.1049729%2C-3.6202826&amp;z=17&amp;output=embed"
-              title="Mapa de la ubicación compartida en Google Maps, Linares"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-              allowfullscreen>
-            </iframe>
+            <div class="map-consent" id="mapConsent">
+              <p>El mapa interactivo es de Google. Al abrirlo, Google puede recibir datos de tu visita y usar cookies.</p>
+              <button class="btn btn-dark" type="button" id="loadMap">Ver el mapa</button>
+            </div>
           </div>
         </div>
       </div>
@@ -383,7 +392,7 @@
         <a href="#inicio">Volver arriba ↑</a>
       </div>
     </div>
-    <div class="container footer-bottom">© <span id="year"></span> Asociación Ambigú Santa Ana</div>
+    <div class="container footer-bottom">© <span id="year"></span> Asociación Ambigú Santa Ana · <button type="button" id="openLegal" class="link-btn">Aviso legal y privacidad</button></div>
   </footer>
 
   <nav class="mobile-bottom-nav" aria-label="Navegación rápida">
@@ -417,11 +426,32 @@
     </div>
   </dialog>
 
-  <script src="config.js?v=60"></script>
-  <script src="script.js?v=60"></script>
-  <script src="experience.js?v=60"></script>
-  <script src="carta.js?v=60"></script>
-  <script src="admin.js?v=60"></script>
+  <dialog id="legalDialog" class="legal-dialog" aria-labelledby="legalTitle">
+    <button id="closeLegal" class="photo-viewer-close" type="button" aria-label="Cerrar">×</button>
+    <h2 id="legalTitle">Aviso legal y privacidad</h2>
+    <h3>Quiénes somos</h3>
+    <p>Web de la Asociación Ambigú Santa Ana (El Rincón de Linares), Pl. Julián Jiménez, 4, 23700 Linares, Jaén.</p>
+    <p class="pre-line" data-t="legal-owner" data-optional hidden></p>
+    <h3>Qué datos se tratan</h3>
+    <p>Esta web no tiene formularios ni registro para visitantes, no muestra publicidad y no usa cookies propias. Contamos cuántas veces se abre la página cada día: guardamos solo el total, sin identificar a nadie.</p>
+    <p>En tu navegador se guarda una copia de la carta para poder enseñártela si falla la conexión. Puedes borrarla desde los ajustes del navegador.</p>
+    <h3>Servicios externos</h3>
+    <ul>
+      <li>La página está alojada en GitHub Pages, y la carta y el contador, en Supabase. Como cualquier servidor, reciben tu dirección IP al atender la visita.</li>
+      <li>Las fotos de los autores de las reseñas se cargan desde Google.</li>
+      <li>El mapa de Google solo se carga si pulsas «Ver el mapa». A partir de ahí se aplica la política de privacidad de Google.</li>
+    </ul>
+    <h3>Precios y alérgenos</h3>
+    <p>La carta es informativa. Si tienes alguna alergia o intolerancia, pregúntanos antes de pedir.</p>
+  </dialog>
+
+  <noscript><p class="noscript">Para ver la carta activa JavaScript en tu navegador, o llámanos al 614 866 306.</p></noscript>
+
+  <script src="config.js?v=61"></script>
+  <script src="script.js?v=61"></script>
+  <script src="experience.js?v=61"></script>
+  <script src="carta.js?v=61"></script>
+  <script src="admin.js?v=61"></script>
 </body>
 </html>
 

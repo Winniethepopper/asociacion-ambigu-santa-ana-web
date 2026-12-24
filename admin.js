@@ -11,7 +11,7 @@
   const savePref = () => { try { localStorage.setItem(prefKey, JSON.stringify(pref)); } catch { /* sin almacenamiento */ } };
   pref.minutes = pref.minutes || 30;
 
-  let overlay, panelRoot, session = null, draft = null, view = 'inicio', editing = null, logRows = null;
+  let overlay, panelRoot, session = null, draft = null, view = 'inicio', editing = null, logRows = null, visits = null;
   let idleTimer = 0, refreshTimer = 0, audio = null;
   const clone = value => JSON.parse(JSON.stringify(value));
   const isDirty = () => draft && JSON.stringify(draft) !== JSON.stringify(publishedSite);
@@ -57,7 +57,7 @@
     } catch { endSession('La sesión ha caducado. Vuelve a entrar.'); }
   }
   function endSession(message = '') {
-    session = null; draft = null; editing = null; logRows = null;
+    session = null; draft = null; editing = null; logRows = null; visits = null;
     clearTimeout(idleTimer); clearTimeout(refreshTimer);
     try { sessionStorage.removeItem(sessionKey); } catch { /* nada */ }
     document.documentElement.classList.remove('previewing');
@@ -190,7 +190,7 @@
 
   const nav = [
     ['inicio', '◈', 'Inicio'], ['carta', '✏️', 'Carta'], ['categorias', '☰', 'Categorías'], ['web', '🌐', 'Personalizar web'],
-    ['imagenes', '🖼️', 'Imágenes'], ['menusemanal', '🍽️', 'Menú semanal'], ['estadisticas', '📊', 'Estadísticas'], ['historial', '🕐', 'Historial'], ['config', '⚙️', 'Configuración']
+    ['imagenes', '🖼️', 'Imágenes'], ['horario', '🕒', 'Horario'], ['menusemanal', '🍽️', 'Menú semanal'], ['estadisticas', '📊', 'Estadísticas'], ['historial', '🕐', 'Historial'], ['config', '⚙️', 'Configuración']
   ];
 
   function renderPanel() {
@@ -218,6 +218,7 @@
       </section>`;
     $('.ceo-main', panelRoot).scrollTop = keepScroll;
     if (view === 'historial' && !logRows) loadLog();
+    if (view === 'estadisticas' && !visits) loadVisits();
   }
   const status = (text, bad = false) => { const el = $('.ceo-status', panelRoot); if (el) { el.textContent = text; el.classList.toggle('bad', bad); } };
   const mutate = fn => { fn(); renderPanel(); };
@@ -228,6 +229,17 @@
     const src = edit?.src || (menuItems.find(m => m.image === p.id) ? `assets/products/web-sm/${p.id.replace(/\.[^.]+$/, '.webp')}` : '');
     return src ? `<img src="${esc(src)}" alt="">` : '<span class="nophoto">Sin foto</span>';
   };
+
+  function allergenFields(p) {
+    const { names, other, none } = parseAllergens(p.allergens);
+    return `
+        <fieldset class="allergens"><legend>Alérgenos</legend>
+          <p class="hint">Marca los que lleve. Si no marcas nada, el producto figura como «sin información» y no sale al filtrar por alérgenos.</p>
+          <div class="checks">${allergenList.map(([name]) => `<label class="check"><input type="checkbox" name="allergen" value="${esc(name)}" ${names.includes(name) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}
+          <label class="check"><input type="checkbox" name="allergen" value="${esc(noAllergens)}" ${none ? 'checked' : ''}> <b>${esc(noAllergens)}</b></label></div>
+          <label>Otros <small>opcional</small><input name="allergenOther" maxlength="60" value="${esc(other.join(', '))}"></label>
+        </fieldset>`;
+  }
 
   function productForm(p, isNew) {
     return `
@@ -242,10 +254,10 @@
         <label>Descripción<textarea name="desc" maxlength="300" rows="2">${esc(p.desc)}</textarea></label>
         <div class="grid2">
           <label>Ingredientes <small>opcional</small><input name="ingredients" maxlength="200" value="${esc(p.ingredients || '')}"></label>
-          <label>Alérgenos <small>opcional, p. ej. gluten, lácteos</small><input name="allergens" maxlength="160" value="${esc(p.allergens || '')}"></label>
           <label>Opciones <small>p. ej. «Pan blanco o integral»</small><input name="options" maxlength="120" value="${esc(p.options || '')}"></label>
           <label>Suplementos <small>uno por línea: Queso | 0,50</small><textarea name="extras" rows="2">${esc((p.extras || []).map(e => `${e.name}${e.price === null ? '' : ` | ${String(e.price).replace('.', ',')}`}`).join('\n'))}</textarea></label>
         </div>
+        ${allergenFields(p)}
         <div class="checks">
           <label class="check"><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Disponible en la carta</label>
           <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}> Producto destacado</label>
@@ -314,13 +326,34 @@
         const value = key in draft.texts ? draft.texts[key] : (textDefaults[key] ?? '');
         return `<label>${label}${hint ? ` <small>${hint}</small>` : ''}${area ? `<textarea data-text="${key}" rows="3" maxlength="1200">${esc(value)}</textarea>` : `<input data-text="${key}" maxlength="200" value="${esc(value)}">`}</label>`;
       };
+      const figure = (key, label, type, attrs) => `<label>${label}<input data-figure="${key}" type="${type}" ${attrs} value="${esc(draft.figures[key])}"></label>`;
       return `
         <div class="ceo-form"><h3>Portada</h3><div class="grid2">${field('title1', 'Título principal (parte 1)')}${field('title2', 'Título principal (parte 2, en dorado)')}${field('hero-place', 'Texto sobre el título')}${field('subtitle', 'Subtítulo')}</div>${field('hero-text', 'Texto de presentación', true)}
         <div class="grid2">${field('btn-menu', 'Botón principal')}${field('btn-directions', 'Botón «Cómo llegar»')}${field('menu-title', 'Título de la carta')}${field('promo', 'Mensaje promocional (franja dorada)', true, 'vacío = no se muestra')}</div></div>
-        <div class="ceo-form"><h3>Negocio</h3>${field('about', 'Descripción / biografía del negocio', true, 'vacío = no se muestra')}<div class="grid2">${field('brand1', 'Nombre del logo (línea 1)')}${field('brand2', 'Nombre del logo (línea 2)')}${field('footer-brand', 'Nombre en el pie')}${field('phone', 'Teléfono')}</div>${field('address', 'Dirección', true)}${field('hours', 'Horarios', true, 'vacío = no se muestra')}
+        <div class="ceo-form"><h3>Negocio</h3>${field('about', 'Descripción / biografía del negocio', true, 'vacío = no se muestra')}<div class="grid2">${field('brand1', 'Nombre del logo (línea 1)')}${field('brand2', 'Nombre del logo (línea 2)')}${field('footer-brand', 'Nombre en el pie')}${field('phone', 'Teléfono')}</div>${field('address', 'Dirección', true)}${field('hours', 'Nota sobre el horario', true, 'opcional; las horas se ponen en «Horario»')}${field('legal-owner', 'Titular para el aviso legal', true, 'nombre de la asociación, NIF y correo de contacto; es público')}
         <div class="grid2">${field('social-instagram', 'Instagram (enlace https://…)')}${field('social-facebook', 'Facebook (enlace)')}${field('social-tiktok', 'TikTok (enlace)')}${field('social-whatsapp', 'WhatsApp (enlace)')}</div></div>
         <div class="ceo-form"><h3>Textos de secciones y botones</h3><div class="grid2">${['specialty-title:Título de especialidades', 'specialty-text:Texto de especialidades', 'space-title:Título «Más que una carta»', 'dining-title:Título comedor', 'dining-text:Texto comedor', 'terrace-title:Título terraza', 'terrace-text:Texto terraza', 'location-title:Título ubicación', 'location-text:Texto ubicación', 'btn-location:Botón localización', 'btn-call:Botón llamar', 'nav-inicio:Menú: Inicio', 'nav-carta:Menú: Carta', 'nav-especialidades:Menú: Especialidades', 'nav-espacio:Menú: Nuestro espacio', 'nav-opiniones:Menú: Opiniones', 'nav-ubicacion:Menú: Ubicación', 'nav-contacto:Menú: Contacto'].map(s => { const [k, l] = s.split(':'); return field(k, l); }).join('')}</div></div>
-        <div class="ceo-form"><h3>Datos de Google</h3><p class="hint">La puntuación, el número de reseñas y las reseñas proceden de Google y no se pueden editar aquí. Se sincronizan con la función descrita en GOOGLE.md.</p></div>`;
+        <div class="ceo-form"><h3>Datos de Google</h3>
+          <div class="grid2">${figure('views', 'Visualizaciones de la ficha', 'number', 'min="0" step="1"')}${figure('viewsLabel', 'Texto de las visualizaciones', 'text', 'maxlength="80"')}</div>
+          <p class="hint">La puntuación y el número de reseñas llegan solos desde Google. Los de abajo solo se ven si Google no responde: copia los de tu ficha.</p>
+          <div class="grid2">${figure('count', 'Número de reseñas', 'number', 'min="0" step="1"')}${figure('average', 'Valoración media', 'number', 'min="0" max="5" step="0.1"')}</div>
+          ${figure('note', 'Nota con la fecha de esos datos', 'text', 'maxlength="160"')}</div>`;
+    },
+    horario() {
+      const row = (day, i) => `
+        <div class="hrow"><b>${dayNames[i]}</b>
+          <select data-day="${i}" aria-label="${dayNames[i]}">${[['', 'Sin indicar'], ['open', 'Abierto'], ['closed', 'Cerrado']].map(([v, l]) => `<option value="${v}" ${day.state === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          ${day.state === 'open' ? `<span class="htimes">${[0, 1, 2, 3].map(k => `<input type="time" data-time="${i}" data-k="${k}" value="${esc(day.times[k])}" aria-label="${dayNames[i]}, tramo ${k < 2 ? 1 : 2}, ${k % 2 ? 'cierre' : 'apertura'}">${k === 0 || k === 2 ? '<i>a</i>' : k === 1 ? '<i>y</i>' : ''}`).join('')}</span>` : ''}
+        </div>`;
+      return `
+        <div class="ceo-form"><h3>Horario semanal</h3>
+          <p class="hint">La web enseña el horario y si estáis abiertos en ese momento. El segundo tramo es opcional. Si cerráis pasada la medianoche, pon la hora tal cual (20:00 a 01:00).</p>
+          ${draft.schedule.map(row).join('')}
+          <div class="row"><button type="button" class="ghost" data-act="copy-monday">Copiar el lunes al resto</button></div></div>
+        <form class="ceo-form" data-form="closure"><h3>Festivos y días de cierre</h3>
+          <div class="grid2"><label>Fecha<input type="date" name="date" required></label><label>Motivo <small>opcional</small><input name="note" maxlength="60"></label></div>
+          <div class="row"><button class="gold" type="submit">AÑADIR DÍA DE CIERRE</button></div>
+          <div class="plist">${draft.closures.map((c, i) => `<div class="prow"><div class="pinfo"><b>${new Date(`${c.date}T12:00:00Z`).toLocaleDateString('es-ES', { dateStyle: 'long', timeZone: 'UTC' })}</b><small>${esc(c.note)}</small></div><div class="pbtn"><button type="button" class="danger" data-closure-del="${i}">Eliminar</button></div></div>`).join('')}</div></form>`;
     },
     imagenes() {
       const card = (id, title, fallback) => {
@@ -351,7 +384,8 @@
       const max = Math.max(1, ...per.map(r => r[1]));
       return `<div class="stats"><div><small>RESEÑAS EN GOOGLE</small><strong>${draft.figures.count}</strong></div><div><small>VALORACIÓN</small><strong>${draft.figures.average.toLocaleString('es-ES')}</strong></div><div><small>VISUALIZACIONES</small><strong>${draft.figures.views.toLocaleString('es-ES')}</strong></div></div>
         <h3 class="grp">Productos y precio medio por categoría</h3><div class="bars">${per.map(([n, c, a]) => `<div class="bar"><span>${esc(n)}</span><i style="--w:${c / max * 100}%"></i><b>${c} · ${a === null ? '—' : eur(a)}</b></div>`).join('')}</div>
-        <p class="hint">Las visitas a la web no se miden todavía: haría falta conectar una herramienta de analítica. Las cifras de Google son las que escribas en «Personalizar web».</p>`;
+        ${visitsMarkup()}
+        <p class="hint">Las cifras de Google de arriba son las guardadas en «Personalizar web».</p>`;
     },
     historial() {
       if (!logRows) return '<p class="hint">Cargando…</p>';
@@ -368,6 +402,26 @@
     }
   };
   let lastPublishedAt = '';
+
+  /* ---------- visitas ---------- */
+  async function loadVisits() {
+    try { visits = { rows: await api('/rest/v1/visitas?select=dia,paginas&order=dia.desc&limit=30') }; }
+    catch (e) { visits = { error: e.message }; }
+    if (session && view === 'estadisticas') renderPanel();
+  }
+  function visitsMarkup() {
+    const title = '<h3 class="grp">Visitas a la web</h3>';
+    if (!visits) return `${title}<p class="hint">Cargando…</p>`;
+    if (visits.error) return `${title}<p class="hint">No se pueden leer las visitas (${esc(visits.error)}). Si es la primera vez, vuelve a ejecutar <b>supabase/setup.sql</b> en Supabase: crea el contador.</p>`;
+    const today = localNow().date;
+    const byDay = new Map(visits.rows.map(r => [r.dia, r.paginas]));
+    const days = Array.from({ length: 30 }, (_, i) => { const day = shiftDate(today, -i); return [day, byDay.get(day) || 0]; });
+    const sum = n => days.slice(0, n).reduce((total, [, count]) => total + count, 0).toLocaleString('es-ES');
+    const top = Math.max(1, ...days.slice(0, 14).map(d => d[1]));
+    return `${title}<div class="stats"><div><small>HOY</small><strong>${sum(1)}</strong></div><div><small>7 DÍAS</small><strong>${sum(7)}</strong></div><div><small>30 DÍAS</small><strong>${sum(30)}</strong></div></div>
+      <div class="bars">${days.slice(0, 14).map(([day, count]) => `<div class="bar"><span>${new Date(`${day}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}</span><i style="--w:${count / top * 100}%"></i><b>${count.toLocaleString('es-ES')}</b></div>`).join('')}</div>
+      <p class="hint">Son páginas abiertas, no personas distintas: no se usan cookies ni se identifica a nadie. No cuentan las recargas ni tus visitas con la sesión del panel abierta.</p>`;
+  }
 
   /* ---------- historial ---------- */
   async function loadLog() {
@@ -386,15 +440,20 @@
       if (o.desc !== p.desc) out.push({ t: `Descripción de ${p.name}`, d: '' });
       if (o.category !== p.category) out.push({ t: `Categoría de ${p.name}`, d: `${o.category} → ${p.category}` });
       if (o.visible !== p.visible) out.push({ t: `${p.name} ${p.visible ? 'activado' : 'desactivado'}`, d: '' });
+      if (o.allergens !== p.allergens) out.push({ t: `Alérgenos de ${p.name}`, d: p.allergens || 'Sin información' });
+      if (o.ingredients !== p.ingredients || o.options !== p.options || JSON.stringify(o.extras) !== JSON.stringify(p.extras)) out.push({ t: `Ingredientes, opciones o suplementos de ${p.name}`, d: '' });
       if (o.featured !== p.featured || o.special !== p.special) out.push({ t: `Destacados de ${p.name}`, d: '' });
     });
     before.products.forEach(p => { if (!ap.has(p.id)) out.push({ t: 'Producto eliminado', d: p.name }); });
     if (before.products.map(p => p.id).join() !== after.products.map(p => p.id).join() && !out.length) out.push({ t: 'Orden de productos cambiado', d: '' });
-    const bc = before.categories.map(c => c.name + c.hidden).join('|'), ac = after.categories.map(c => c.name + c.hidden).join('|');
+    const bc = JSON.stringify(before.categories), ac = JSON.stringify(after.categories);
     if (bc !== ac) out.push({ t: 'Categorías modificadas', d: after.categories.map(c => c.name).join(', ') });
     Object.keys({ ...before.texts, ...after.texts }).forEach(k => { if ((before.texts[k] ?? '') !== (after.texts[k] ?? '')) out.push({ t: `Texto «${k}» cambiado`, d: String(after.texts[k] ?? '').slice(0, 80) }); });
     if (JSON.stringify(before.photos) !== JSON.stringify(after.photos)) out.push({ t: 'Imágenes modificadas', d: '' });
     if (JSON.stringify(before.weeklyMenu) !== JSON.stringify(after.weeklyMenu)) out.push({ t: 'Menú semanal modificado', d: after.weeklyMenu.visible ? 'Visible' : 'Oculto' });
+    if (JSON.stringify(before.schedule) !== JSON.stringify(after.schedule)) out.push({ t: 'Horario modificado', d: '' });
+    if (JSON.stringify(before.closures) !== JSON.stringify(after.closures)) out.push({ t: 'Días de cierre modificados', d: '' });
+    if (JSON.stringify(before.figures) !== JSON.stringify(after.figures)) out.push({ t: 'Cifras de Google modificadas', d: '' });
     return out.slice(0, 40);
   }
 
@@ -434,6 +493,8 @@
   /* ---------- publicar / descartar / previsualizar ---------- */
   async function publish() {
     if (!isDirty()) return;
+    const incomplete = draft.schedule.findIndex(day => day.state === 'open' && (!dayRanges(day).length || Boolean(day.times[0]) !== Boolean(day.times[1]) || Boolean(day.times[2]) !== Boolean(day.times[3])));
+    if (incomplete >= 0) { view = 'horario'; editing = null; renderPanel(); return status(`Completa las horas del ${dayNames[incomplete].toLowerCase()} antes de publicar.`, true); }
     status('Publicando…');
     $('[data-act="publish"]', panelRoot).disabled = true;
     try {
@@ -443,15 +504,18 @@
       const changes = diff(publishedSite, data);
       const result = await api(`/rest/v1/contenido?id=eq.1&version=eq.${publishedVersion}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { datos: data, version: publishedVersion + 1, actualizado: new Date().toISOString() } });
       if (!result?.length) throw new Error('No se pudo guardar: la versión cambió. Recarga el panel.');
-      await api('/rest/v1/historial', { method: 'POST', body: { cambios: changes.length ? changes : [{ t: 'Cambios publicados', d: '' }], datos: publishedSite } });
+      // A partir de aquí ya está publicado: si falla el historial se avisa, pero no se da por fallida la publicación
+      const logged = await api('/rest/v1/historial', { method: 'POST', body: { cambios: changes.length ? changes : [{ t: 'Cambios publicados', d: '' }], datos: publishedSite } }).then(() => true, () => false);
       publishedVersion = result[0].version;
       publishedSite = normalizeSite(result[0].datos);
       try { localStorage.setItem(contentCacheKey, JSON.stringify(result[0])); } catch { /* nada */ }
       draft = clone(publishedSite); logRows = null; lastPublishedAt = new Date().toISOString();
       renderSite(publishedSite);
       tone(523, .2); setTimeout(() => tone(659, .3), 140);
-      renderPanel(); status('Publicado. Ya lo ve todo el mundo.');
+      if (!session) return;
+      renderPanel(); status(logged ? 'Publicado. Ya lo ve todo el mundo.' : 'Publicado, pero no se pudo guardar en el historial: este cambio no se podrá revertir desde aquí.', !logged);
     } catch (error) {
+      if (!session) return;
       renderPanel(); status(`No se pudo publicar: ${error.message}`, true);
     }
   }
@@ -508,12 +572,14 @@
     if (d.photoDel) return mutate(() => setPhoto(d.photoDel, { removed: true }));
     if (d.photoReset) return mutate(() => { delete draft.photos[d.photoReset]; });
     if (d.wmDel !== undefined) return mutate(() => { draft.weeklyMenu.images[d.wmDel] = ''; });
-    if (d.revert) { const row = (await api(`/rest/v1/historial?id=eq.${Number(d.revert)}&select=datos`))[0]; if (row && confirm('¿Cargar esa versión como borrador?')) { draft = clone(normalizeSite(row.datos)); view = 'inicio'; renderPanel(); status('Versión anterior cargada como borrador. Pulsa PUBLICAR CAMBIOS para aplicarla.'); } return; }
+    if (d.closureDel !== undefined) return mutate(() => draft.closures.splice(Number(d.closureDel), 1));
+    if (d.revert) { let row; try { row = (await api(`/rest/v1/historial?id=eq.${Number(d.revert)}&select=datos`))[0]; } catch (e) { return status(`No se pudo leer esa versión: ${e.message}`, true); } if (row && confirm('¿Cargar esa versión como borrador?')) { draft = clone(normalizeSite(row.datos)); view = 'inicio'; renderPanel(); status('Versión anterior cargada como borrador. Pulsa PUBLICAR CAMBIOS para aplicarla.'); } return; }
     switch (d.act) {
       case 'logout': return endSession('Sesión cerrada.');
       case 'preview': return preview();
       case 'publish': return publish();
       case 'discard': if (confirm('¿Descartar todos los cambios sin publicar?')) { draft = clone(publishedSite); editing = null; renderPanel(); status('Cambios descartados.'); } return;
+      case 'copy-monday': return mutate(() => { draft.schedule = draft.schedule.map(() => clone(draft.schedule[0])); });
       case 'new-product': view = 'carta'; editing = 'new'; return renderPanel();
       case 'cancel-edit': editing = null; return renderPanel();
       case 'delete-product': if (confirm('¿Eliminar este producto? Se podrá recuperar desde el historial.')) { const id = btn.closest('form').dataset.id; draft.products = draft.products.filter(p => p.id !== id); delete draft.photos[id]; editing = null; renderPanel(); } return;
@@ -529,13 +595,19 @@
       if (!name || name.toLowerCase() === 'todas' || draft.categories.some(c => c.name.toLowerCase() === name.toLowerCase())) return status('Escribe un nombre de categoría que no exista.', true);
       return mutate(() => draft.categories.push({ name, hidden: false, desc: '' }));
     }
+    if (form.dataset.form === 'closure') {
+      const date = String(data.get('date'));
+      if (draft.closures.some(c => c.date === date)) return status('Ese día ya está en la lista.', true);
+      return mutate(() => { draft.closures.push({ date, note: String(data.get('note')).trim().slice(0, 60) }); draft.closures.sort((a, b) => a.date.localeCompare(b.date)); });
+    }
     const isNew = form.dataset.id === 'new';
     const priceText = String(data.get('price')).trim();
     const price = priceText === '' ? null : Number(priceText);
     if (price !== null && !(price >= 0)) return status('El precio no es válido.', true);
-    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120), ingredients: String(data.get('ingredients')).trim().slice(0, 200), allergens: String(data.get('allergens')).trim().slice(0, 160),
+    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120), ingredients: String(data.get('ingredients')).trim().slice(0, 200), allergens: [...data.getAll('allergen'), String(data.get('allergenOther')).trim()].filter(Boolean).join(', '),
       extras: String(data.get('extras')).split('\n').map(line => { const [name, price] = line.split('|'); const value = price === undefined || price.trim() === '' ? null : Number(price.trim().replace(',', '.')); return { name: (name || '').trim().slice(0, 60), price: Number.isFinite(value) && value >= 0 ? value : null }; }).filter(e => e.name).slice(0, 8) };
     if (!fields.name) return status('El producto necesita un nombre.', true);
+    if (data.getAll('allergen').includes(noAllergens) && (data.getAll('allergen').length > 1 || String(data.get('allergenOther')).trim())) return status(`«${noAllergens}» no se puede combinar con otros alérgenos.`, true);
     try {
       const file = form.elements.image.files[0];
       const photo = file ? await optimize(file) : null;
@@ -552,6 +624,13 @@
     const refresh = () => { $('.ceo-dirty', panelRoot).hidden = !isDirty(); panelRoot.querySelectorAll('[data-act="publish"],[data-act="discard"]').forEach(b => { b.disabled = !isDirty(); }); };
     if (t.dataset.text) { draft.texts[t.dataset.text] = t.value; if (t.value === (textDefaults[t.dataset.text] ?? '')) delete draft.texts[t.dataset.text]; refresh(); }
     else if (t.dataset.wm && t.type !== 'checkbox') { draft.weeklyMenu[t.dataset.wm] = t.value; refresh(); }
+    else if (t.dataset.time !== undefined) { draft.schedule[t.dataset.time].times[t.dataset.k] = t.value; refresh(); }
+    else if (t.dataset.figure) {
+      const key = t.dataset.figure;
+      if (t.type !== 'number') draft.figures[key] = t.value;
+      else if (t.value !== '' && t.validity.valid) draft.figures[key] = Number(t.value);
+      refresh();
+    }
     else if (t.dataset.photoAdj) { setPhoto(t.dataset.photoAdj, { [t.dataset.k]: Number(t.value) }); refresh(); }
   });
 
@@ -560,6 +639,7 @@
     touch();
     try {
       if (t.dataset.wm === 'visible') { draft.weeklyMenu.visible = t.checked; return renderPanel(); }
+      if (t.dataset.day !== undefined) { const day = draft.schedule[t.dataset.day]; day.state = t.value; if (t.value !== 'open') day.times = ['', '', '', '']; return renderPanel(); }
       if (t.dataset.pref) { pref[t.dataset.pref] = t.type === 'checkbox' ? t.checked : Number(t.value); savePref(); touch(); return; }
       if (t.dataset.photoFile) { setPhoto(t.dataset.photoFile, { src: await optimize(t.files[0]), removed: false }); return renderPanel(); }
       if (t.dataset.wmFile !== undefined) { draft.weeklyMenu.images[Number(t.dataset.wmFile)] = await optimize(t.files[0]); return renderPanel(); }

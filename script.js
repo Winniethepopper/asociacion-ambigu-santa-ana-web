@@ -163,7 +163,7 @@ function normalizeReviewsPayload(payload) {
   // super-handler devuelve:
   // author.name / author.photoUri / author.uri
   // text / rating / publishTime / relativePublishTimeDescription
-  const reviews = payload.reviews.slice(0, 5).map(review => ({
+  const reviews = payload.reviews.map(review => ({
     authorName:
       typeof review?.author?.name === 'string'
         ? review.author.name.trim()
@@ -205,18 +205,10 @@ function normalizeReviewsPayload(payload) {
         : '',
 
     translated: false
-  }));
-
-  if (reviews.some(review => (
-    !review.authorName ||
-    typeof review.text !== 'string' ||
-    typeof review.rating !== 'number' ||
-    !Number.isFinite(review.rating) ||
-    review.rating < 1 ||
-    review.rating > 5
-  ))) {
-    throw new Error('Una reseña no tiene los datos necesarios.');
-  }
+  }))
+    // Una reseña incompleta se descarta sin perder las demás
+    .filter(review => review.authorName && Number.isFinite(review.rating) && review.rating >= 1 && review.rating <= 5)
+    .slice(0, 5);
 
   const meta = {
     source: 'places',
@@ -374,7 +366,7 @@ function renderGoogleReviews(payload) {
 async function loadGoogleReviews() {
   if (!reviewsEndpoint || reviewsFetchInProgress) return;
   reviewsFetchInProgress = true;
-  if (!hasLoadedReviewCount) setReviewsStatus('Cargando reseñas...');
+  if (!googleLive) setReviewsStatus('Cargando reseñas...');
 
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 10000);
@@ -387,7 +379,8 @@ async function loadGoogleReviews() {
     if (!response.ok) throw new Error(`El servicio de reseñas respondió ${response.status}.`);
     renderGoogleReviews(normalizeReviewsPayload(await response.json()));
   } catch {
-    setReviewsStatus('No se han podido cargar las reseñas.', 'error');
+    // Si ya hay reseñas en pantalla, se quedan
+    if (!googleLive) setReviewsStatus('Ahora mismo no podemos mostrar las reseñas aquí. Puedes leerlas en Google.', 'error');
   } finally {
     window.clearTimeout(timeout);
     reviewsFetchInProgress = false;
@@ -434,15 +427,21 @@ function startReviewRoll() {
   reviewsListElement.style.setProperty('--roll', `${items.length * 11}s`);
 }
 
-// AggregateRating solo con datos que proceden de Google
-function updateReviewsSchema(payload) {
-  if (!payload.rating || !payload.reviewCount) return;
+function updateSchema(change) {
   const node = document.getElementById('schemaLocal');
   try {
     const data = JSON.parse(node.textContent);
-    data.aggregateRating = { '@type': 'AggregateRating', ratingValue: payload.rating, reviewCount: payload.reviewCount, bestRating: 5 };
+    change(data);
     node.textContent = JSON.stringify(data);
   } catch { /* sin datos estructurados */ }
+}
+
+// AggregateRating solo con datos que proceden de Google
+function updateReviewsSchema(payload) {
+  if (!payload.rating || !payload.reviewCount) return;
+  updateSchema(data => {
+    data.aggregateRating = { '@type': 'AggregateRating', ratingValue: payload.rating, reviewCount: payload.reviewCount, bestRating: 5 };
+  });
 }
 
 // Reseñas reales: llegan directamente desde la Edge Function super-handler.
@@ -467,6 +466,32 @@ document.querySelectorAll('[data-t]').forEach(element => {
 });
 const figureDefaults = { count: 43, average: 5, views: 9600, viewsLabel: 'Visualizaciones en Google (jul–dic 2026)', note: 'Datos de nuestra ficha de Google a 21 de diciembre de 2026.' };
 
+const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+// Los 14 alérgenos de declaración obligatoria (Reglamento UE 1169/2011) y cómo se reconocen al escribirlos
+const allergenList = [
+  ['Gluten', /^gluten$/], ['Crustáceos', /^crustaceos?$/], ['Huevos', /^huevos?$/], ['Pescado', /^pescados?$/],
+  ['Cacahuetes', /^cacahuetes?$/], ['Soja', /^soja$/], ['Lácteos', /^(lacteos?|leche|lactosa)$/],
+  ['Frutos de cáscara', /^frutos (de cascara|secos)$/], ['Apio', /^apio$/], ['Mostaza', /^mostaza$/],
+  ['Sésamo', /^sesamo$/], ['Sulfitos', /^sulfitos?$/], ['Altramuces', /^altramu(z|ces)$/], ['Moluscos', /^moluscos?$/]
+];
+const noAllergens = 'Ninguno de los 14';
+
+// known = false si falta la información o hay algo que no se reconoce: ese producto nunca se da por seguro
+function parseAllergens(text) {
+  const parts = String(text || '').split(/[,;\n]+/).map(part => part.trim().replace(/\.$/, '')).filter(Boolean);
+  const names = [], other = [];
+  let none = false;
+  parts.forEach(part => {
+    const key = foldText(part);
+    const match = allergenList.find(([, pattern]) => pattern.test(key));
+    if (match) { if (!names.includes(match[0])) names.push(match[0]); }
+    else if (key === foldText(noAllergens)) none = true;
+    else other.push(part);
+  });
+  return { names, other, none, known: !other.length && (none ? !names.length : names.length > 0) };
+}
+
 function defaultSite() {
   return {
     products: menuItems.map(item => ({
@@ -477,7 +502,9 @@ function defaultSite() {
     texts: {},
     photos: {},
     weeklyMenu: { ...weeklyMenuDefaults, images: [...weeklyMenuDefaults.images] },
-    figures: { ...figureDefaults }
+    figures: { ...figureDefaults },
+    schedule: dayNames.map(() => ({ state: '', times: ['', '', '', ''] })),
+    closures: []
   };
 }
 
@@ -506,7 +533,7 @@ function normalizeSite(raw) {
       special: p.special === true,
       options: text(p.options, 120),
       ingredients: text(p.ingredients, 200),
-      allergens: text(p.allergens, 160),
+      allergens: text(p.allergens, 240),
       extras: (Array.isArray(p.extras) ? p.extras : []).slice(0, 8).map(e => ({ name: text(e?.name, 60).trim(), price: number(e?.price, 0, 1000, null) })).filter(e => e.name)
     }));
   }
@@ -543,6 +570,27 @@ function normalizeSite(raw) {
       images: (Array.isArray(menu.images) ? menu.images : []).slice(0, 2).map(image => isImageRef(image) ? image : '')
     };
   }
+  const figures = raw.figures;
+  if (figures && typeof figures === 'object') {
+    site.figures = {
+      count: Math.round(number(figures.count, 0, 1e7, figureDefaults.count)),
+      average: number(figures.average, 0, 5, figureDefaults.average),
+      views: Math.round(number(figures.views, 0, 1e9, figureDefaults.views)),
+      viewsLabel: text(figures.viewsLabel, 80, figureDefaults.viewsLabel),
+      note: text(figures.note, 160, figureDefaults.note)
+    };
+  }
+  if (Array.isArray(raw.schedule)) {
+    site.schedule = dayNames.map((_, i) => ({
+      state: ['open', 'closed'].includes(raw.schedule[i]?.state) ? raw.schedule[i].state : '',
+      times: [0, 1, 2, 3].map(k => /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.schedule[i]?.times?.[k]) ? raw.schedule[i].times[k] : '')
+    }));
+  }
+  if (Array.isArray(raw.closures)) {
+    site.closures = raw.closures.slice(0, 60)
+      .filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c?.date) && !Number.isNaN(Date.parse(c.date)))
+      .map(c => ({ date: c.date, note: text(c.note, 60) }));
+  }
   return site;
 }
 
@@ -562,9 +610,9 @@ const getProductImageSource = item => getPhotoEdit(item.id).src || getOriginalIm
 const getProductFullImageSource = item => getPhotoEdit(item.id).src ||
   (isDefaultProduct(item.id) ? `assets/products/4k/${item.id.replace(/\.[^.]+$/, '.webp')}?v=${imageAssetVersion}` : '');
 
-// Pestañas de la carta: una por categoría visible (salen del mismo sistema que el panel)
-function renderCategories() {
-  categoryNav.innerHTML = getMenuCategories().map((category, index) => `
+// Pestañas de la carta: una por cada categoría que se está mostrando, en el mismo orden que los paneles
+function renderCategories(names) {
+  categoryNav.innerHTML = names.map((category, index) => `
     <button class="category-btn" type="button" data-index="${index}" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>
   `).join('');
 }
@@ -721,6 +769,7 @@ function renderFeaturedProducts() {
 
 const priceFilter = document.getElementById('priceFilter');
 const sortSelect = document.getElementById('sortSelect');
+const allergenFilter = document.getElementById('allergenFilter');
 const foldText = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 
 function filteredItems() {
@@ -731,7 +780,9 @@ function filteredItems() {
     const text = foldText(`${getProductName(item)} ${category} ${getProductDescription(item)}`);
     const price = getProductPrice(item);
     const matchesPrice = maxPrice === null || (price !== null && price <= maxPrice);
-    return isProductVisible(item) && matchesPrice && (!query || text.includes(query));
+    const allergens = allergenFilter.value ? parseAllergens(item.allergens) : null;
+    const matchesAllergen = !allergens || (allergens.known && !allergens.names.includes(allergenFilter.value));
+    return isProductVisible(item) && matchesPrice && matchesAllergen && (!query || text.includes(query));
   });
   if (sortSelect.value) {
     const direction = sortSelect.value === 'asc' ? 1 : -1;
@@ -773,7 +824,10 @@ function dishMarkup(item, index, star) {
 
 function renderCards() {
   const items = filteredItems();
-  const filtering = Boolean(searchInput.value.trim() || priceFilter.value || sortSelect.value);
+  const filtering = Boolean(searchInput.value.trim() || priceFilter.value || sortSelect.value || allergenFilter.value);
+  byId('allergenNote').textContent = allergenFilter.value
+    ? `Solo aparecen los productos con los alérgenos indicados y sin «${allergenFilter.value}» entre ellos. Puede haber trazas: si tienes alergia o intolerancia, confírmalo con nosotros antes de pedir.`
+    : 'Si tienes alguna alergia o intolerancia, pregúntanos antes de pedir.';
   mostOurSection.hidden = filtering || !featuredGrid.children.length;
   specialtySection.hidden = filtering || !specialtyGrid.children.length;
   if (mostOurSection.hidden) stopFeaturedCarousel();
@@ -806,7 +860,7 @@ function renderCards() {
       <div class="panel-items">${star ? dishMarkup(star, 0, true) : ''}${rest.map((item, index) => dishMarkup(item, index + (star ? 1 : 0), false)).join('')}</div>
     </section>`;
   }).join('');
-  renderCategories();
+  renderCategories(groups.map(([category]) => category.name));
   renderBoard();
   applyPhotoEdits();
   document.dispatchEvent(new CustomEvent('carta:render'));
@@ -831,11 +885,127 @@ function renderBoard() {
 }
 
 function resetMenuFilters() {
-  if (!searchInput.value && !priceFilter.value && !sortSelect.value) return;
+  if (!searchInput.value && !priceFilter.value && !sortSelect.value && !allergenFilter.value) return;
   searchInput.value = '';
   priceFilter.value = '';
   sortSelect.value = '';
+  allergenFilter.value = '';
   renderCards();
+}
+
+// El filtro solo existe si algún producto visible tiene alérgenos indicados
+function renderAllergenFilter() {
+  const used = new Set(site.products.filter(isProductVisible).flatMap(item => parseAllergens(item.allergens).names));
+  const chosen = allergenFilter.value;
+  allergenFilter.innerHTML = '<option value="">Todos</option>' + allergenList.filter(([name]) => used.has(name))
+    .map(([name]) => `<option value="${escapeHtml(name)}">Sin ${escapeHtml(name.toLowerCase())}</option>`).join('');
+  allergenFilter.value = used.has(chosen) ? chosen : '';
+  byId('allergenFilterBox').hidden = !used.size;
+}
+
+// ---------- horario ----------
+const toMinutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+// Tramos completos de un día en minutos; si cierra pasada la medianoche, el final supera 1440
+function dayRanges(day) {
+  if (day.state !== 'open') return [];
+  return [[day.times[0], day.times[1]], [day.times[2], day.times[3]]].filter(([from, to]) => from && to && from !== to)
+    .map(([from, to]) => { const start = toMinutes(from), end = toMinutes(to); return [start, end <= start ? end + 1440 : end]; })
+    .sort((a, b) => a[0] - b[0]);
+}
+const isDayKnown = day => day.state === 'closed' || dayRanges(day).length > 0;
+const minutesText = value => `${String(Math.floor(value / 60) % 24).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+
+// Fecha y hora de Linares aunque el visitante esté en otro huso
+function localNow(date = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(date).map(part => [part.type, part.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+const shiftDate = (date, days) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
+const weekdayOf = date => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7;
+
+// null = no hay información suficiente para afirmar nada
+function openState(schedule, closures, now) {
+  const closed = date => closures.some(c => c.date === date);
+  const rangesOn = date => closed(date) ? [] : dayRanges(schedule[weekdayOf(date)]);
+  const knownOn = date => closed(date) || isDayKnown(schedule[weekdayOf(date)]);
+  const yesterday = shiftDate(now.date, -1);
+  const current = [
+    ...rangesOn(yesterday).map(([from, to]) => [from - 1440, to - 1440]),
+    ...rangesOn(now.date)
+  ].find(([from, to]) => now.minutes >= from && now.minutes < to);
+  if (current) return { open: true, text: `Abierto ahora · hasta las ${minutesText(current[1])}` };
+  if (!knownOn(now.date) || !knownOn(yesterday)) return null;
+  for (let ahead = 0; ahead < 8; ahead += 1) {
+    const date = shiftDate(now.date, ahead);
+    if (!knownOn(date)) break;
+    const next = rangesOn(date).find(([from]) => ahead > 0 || from > now.minutes);
+    if (next) {
+      const when = ahead === 0 ? 'hoy' : ahead === 1 ? 'mañana' : `el ${dayNames[weekdayOf(date)].toLowerCase()}`;
+      return { open: false, text: `Cerrado ahora · abre ${when} a las ${minutesText(next[0])}` };
+    }
+  }
+  return { open: false, text: 'Cerrado ahora' };
+}
+
+function renderOpenStatus() {
+  const state = openState(site.schedule, site.closures, localNow());
+  document.querySelectorAll('[data-open-status]').forEach(element => {
+    const value = state?.text || '';
+    if (element.textContent !== value) element.textContent = value;
+    if (element.hidden === Boolean(state)) element.hidden = !state;
+    element.classList.toggle('is-open-now', Boolean(state?.open));
+  });
+}
+
+function renderSchedule() {
+  const text = day => day.state === 'closed' ? 'Cerrado' : dayRanges(day).map(([from, to]) => `${minutesText(from)} – ${minutesText(to)}`).join(' y ');
+  const groups = [];
+  site.schedule.forEach((day, i) => {
+    if (!isDayKnown(day)) return;
+    const last = groups[groups.length - 1];
+    if (last && last.to === i - 1 && last.text === text(day)) last.to = i;
+    else groups.push({ from: i, to: i, text: text(day) });
+  });
+  byId('schedule').hidden = !groups.length;
+  byId('scheduleList').innerHTML = groups.map(({ from, to, text: hours }) => {
+    const days = from === to ? dayNames[from] : `${dayNames[from]} ${to - from === 1 ? 'y' : 'a'} ${dayNames[to].toLowerCase()}`;
+    return `<div><dt>${days}</dt><dd>${hours}</dd></div>`;
+  }).join('');
+  const today = localNow().date;
+  const soon = site.closures.filter(c => c.date >= today && c.date <= shiftDate(today, 30)).sort((a, b) => a.date.localeCompare(b.date));
+  byId('scheduleClosures').hidden = !soon.length;
+  byId('scheduleClosures').textContent = soon.length ? `Cerramos: ${soon.map(c => {
+    const label = new Date(`${c.date}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return c.note ? `${label} (${c.note})` : label;
+  }).join('; ')}.` : '';
+  renderOpenStatus();
+}
+
+// Datos para buscadores: los mismos que se ven en la página
+function renderBusinessSchema() {
+  const schemaDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const items = getOrderedMenuItems().filter(isProductVisible);
+  updateSchema(data => {
+    const phone = (site.texts.phone ?? textDefaults.phone).replace(/[^\d+]/g, '');
+    if (phone) data.telephone = phone.startsWith('+') ? phone : `+34${phone}`;
+    const hours = site.schedule.flatMap((day, i) => dayRanges(day).map(([from, to]) => ({
+      '@type': 'OpeningHoursSpecification', dayOfWeek: schemaDays[i], opens: minutesText(from), closes: minutesText(to)
+    })));
+    if (hours.length) data.openingHoursSpecification = hours;
+    else delete data.openingHoursSpecification;
+    data.hasMenu = {
+      '@type': 'Menu', url: `${data.url}#carta`, inLanguage: 'es',
+      hasMenuSection: getMenuCategories().map(name => ({
+        '@type': 'MenuSection', name,
+        hasMenuItem: items.filter(item => item.category === name).map(item => ({
+          '@type': 'MenuItem', name: item.name, ...(item.desc ? { description: item.desc } : {}),
+          ...(item.price === null ? {} : { offers: { '@type': 'Offer', price: item.price, priceCurrency: 'EUR' } })
+        }))
+      })).filter(section => section.hasMenuItem.length)
+    };
+  });
 }
 
 
@@ -951,14 +1121,14 @@ function applyTexts() {
 }
 
 function renderFigures() {
-  if (googleLive) return; // con datos reales de Google, mandan ellos
   const f = site.figures;
+  byId('viewsCount').textContent = f.views.toLocaleString('es-ES', { useGrouping: 'always' });
+  byId('viewsLabel').textContent = f.viewsLabel;
+  if (googleLive) return; // la puntuación y el número de reseñas reales de Google mandan
   reviewsCountElement.textContent = reviewCountFormat.format(f.count);
   reviewsAverageElement.textContent = reviewRatingFormat.format(f.average);
   reviewsStarsElement.style.setProperty('--review-fill', `${f.average / 5 * 100}%`);
   reviewsStarsElement.setAttribute('aria-label', `Valoración media de ${reviewRatingFormat.format(f.average)} sobre 5`);
-  byId('viewsCount').textContent = f.views.toLocaleString('es-ES', { useGrouping: 'always' });
-  byId('viewsLabel').textContent = f.viewsLabel;
   byId('reviewsSource').textContent = f.note;
 }
 
@@ -966,10 +1136,12 @@ function renderSite(next = site) {
   site = next;
   applyTexts();
   renderFigures();
-  renderCategories();
   renderFeaturedProducts();
+  renderAllergenFilter();
   renderCards();
   renderWeeklyMenu();
+  renderSchedule();
+  renderBusinessSchema();
 }
 
 // ---------- contenido publicado (Supabase) ----------
@@ -1060,6 +1232,7 @@ function setMobileMenuOpen(isOpen) {
 searchInput.addEventListener('input', renderCards);
 priceFilter.addEventListener('change', renderCards);
 sortSelect.addEventListener('change', renderCards);
+allergenFilter.addEventListener('change', renderCards);
 document.querySelectorAll('a[href="#especialidades"]').forEach(link => link.addEventListener('click', resetMenuFilters));
 document.querySelectorAll('a[href="#carta"]').forEach(link => {
   if (!link.matches('[data-featured-product]')) link.addEventListener('click', resetMenuFilters);
@@ -1073,12 +1246,7 @@ menuBtn.addEventListener('click', () => {
 mobileNav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
   setMobileMenuOpen(false);
 }));
-byId('clearFilters').addEventListener('click', () => {
-  searchInput.value = '';
-  priceFilter.value = '';
-  sortSelect.value = '';
-  renderCards();
-});
+byId('clearFilters').addEventListener('click', resetMenuFilters);
 featuredGrid.addEventListener('click', event => {
   const link = event.target.closest('[data-featured-product]');
   if (!link) return;
@@ -1120,4 +1288,32 @@ window.addEventListener('load', startFeaturedCarousel);
 initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
 applyPhotoEdits();
-const publishedReady = loadPublished();
+loadPublished();
+window.setInterval(renderOpenStatus, 60000);
+
+// El mapa de Google solo se carga si el visitante lo pide
+byId('loadMap').addEventListener('click', () => {
+  const map = document.createElement('iframe');
+  map.src = 'https://www.google.com/maps?q=38.1049729%2C-3.6202826&z=17&output=embed';
+  map.title = 'Mapa de la ubicación en Google Maps, Linares';
+  map.referrerPolicy = 'no-referrer-when-downgrade';
+  map.allowFullscreen = true;
+  byId('mapConsent').replaceWith(map);
+  map.focus();
+});
+
+const legalDialog = byId('legalDialog');
+byId('openLegal').addEventListener('click', () => { legalDialog.showModal(); legalDialog.scrollTop = 0; });
+byId('closeLegal').addEventListener('click', () => legalDialog.close());
+legalDialog.addEventListener('click', event => { if (event.target === legalDialog) legalDialog.close(); });
+
+// Contador de páginas vistas: suma uno al total del día, sin cookies ni identificadores
+function countVisit() {
+  if (!config.supabaseUrl || window.location.protocol !== 'https:') return;
+  if (performance.getEntriesByType('navigation')[0]?.type === 'reload') return;
+  try { if (sessionStorage.getItem('santa-ana-sesion')) return; } catch { /* sin almacenamiento */ }
+  fetch(`${config.supabaseUrl}/rest/v1/rpc/registrar_visita`, {
+    method: 'POST', keepalive: true, headers: { apikey: config.supabaseKey, 'Content-Type': 'application/json' }, body: '{}'
+  }).catch(() => { /* el contador nunca afecta a la web */ });
+}
+countVisit();

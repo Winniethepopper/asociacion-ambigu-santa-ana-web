@@ -1,5 +1,9 @@
 # Reseñas reales de Google
 
+> **Qué usa la web ahora:** la función `super-handler` de Supabase (`<meta name="google-reviews-endpoint">` en `index.html`). Su código no está en este repositorio; conviene guardar una copia en `supabase/functions/super-handler/`. Debe responder `{ rating, userRatingCount, updatedAt, reviews: [{ author: { name, photoUri, uri }, text, rating, publishTime, relativePublishTimeDescription, googleMapsUri }] }`.
+>
+> Lo que sigue describe la alternativa `sync-google-reviews`, que guarda en la tabla `google_resenas`. La web **no** lee esa tabla.
+
 Arquitectura: Google Places API → función `sync-google-reviews` (Supabase Edge Function) → tabla `google_resenas` → web.
 La clave de Google vive solo como secreto de Supabase. La web únicamente **lee** la tabla (RLS: nadie puede escribir desde el navegador, tampoco el panel CEO).
 
