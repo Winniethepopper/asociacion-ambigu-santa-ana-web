@@ -1,10 +1,9 @@
 /* Capa visual: profundidad, parallax y navegación. La carta funciona sin este archivo. */
 (() => {
   document.documentElement.classList.add('motion-on');
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const topbar = document.querySelector('.topbar');
   const navLinks = [...document.querySelectorAll('.desktop-nav a, .mobile-nav a, .mobile-bottom-nav a[href^="#"]')];
-  const sections = ['inicio', 'carta', 'especialidades', 'espacio', 'opiniones', 'ubicacion', 'contacto']
+  const sections = ['inicio', 'carta', 'espacio', 'opiniones', 'ubicacion', 'contacto']
     .map(id => document.getElementById(id));
   const galleryImages = [...document.querySelectorAll('.terrace-photo .photo-trigger > img')];
   let queued = false;
@@ -19,7 +18,6 @@
       if (!section.hidden && section.getBoundingClientRect().top <= line) current = section.id;
     });
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = 'contacto';
-    if (['comedor', 'terraza'].includes(current)) current = 'espacio';
     navLinks.forEach(link => {
       if (link.getAttribute('href') === `#${current}`) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
@@ -121,25 +119,14 @@
   }
   function measureOpening() {
     if (!opening.classList.contains('is-live')) return;
-    distance = window.innerHeight * .9;
+    distance = window.innerHeight * .75;
     const extra = Math.max(0, inner.scrollHeight - sticky.clientHeight + 84);
-    opening.style.height = `${sticky.clientHeight + distance + extra}px`;
+    // Un tramo extra para ver la selección con las puertas ya abiertas
+    opening.style.height = `${sticky.clientHeight + distance + extra + window.innerHeight * .25}px`;
     updateOpening();
   }
 
-  document.querySelector('[data-open-doors]').addEventListener('click', event => {
-    event.preventDefault();
-    window.scrollTo({ top: distance + 2, behavior: 'smooth' });
-  });
-
-  // Carta completa: cada producto abre su ficha (lo gestiona script.js)
-  const ribbon = document.getElementById('ribbonTrack');
-  const fillRibbon = () => {
-    const names = [...document.querySelectorAll('.board-name')].map(element => element.textContent);
-    ribbon.textContent = names.concat(names).join('  ✦  ');
-  };
-  fillRibbon();
-  new MutationObserver(() => { fillRibbon(); measureOpening(); }).observe(document.getElementById('boardList'), { childList: true });
+  new MutationObserver(measureOpening).observe(document.getElementById('boardList'), { childList: true });
 
   sticky.append(right);
   opening.classList.add('is-live');
@@ -147,53 +134,37 @@
   syncCover();
   watchCover();
 
-  // Todo lo demás entra en 3D según avanza el scroll
-  const targets = '.section h2, .featured-heading h3, .specialty-grid .featured-card, .terrace-photo, .reviews-summary, .location-map, .location-details';
-  function update3d() {
-    const viewport = window.innerHeight;
-    document.querySelectorAll(targets).forEach((element, index) => {
-      const box = element.getBoundingClientRect();
-      if (box.top > viewport * 1.3 || box.bottom < -viewport * .3) return;
-      element.classList.add('d3');
-      element.style.setProperty('--in', clamp((viewport - box.top) / (viewport * .38)).toFixed(3));
-      element.style.setProperty('--dir', index % 2 ? 1 : -1);
-    });
-    const band = ribbon.parentElement.getBoundingClientRect();
-    if (band.top < viewport && band.bottom > 0) ribbon.style.setProperty('--slide', ((viewport - band.top) * .7).toFixed(0));
-  }
   let frameQueued = false;
   const queueFrame = () => {
     if (frameQueued) return;
     frameQueued = true;
-    requestAnimationFrame(() => { frameQueued = false; updateOpening(); update3d(); });
+    requestAnimationFrame(() => { frameQueued = false; updateOpening(); });
   };
   window.addEventListener('scroll', queueFrame, { passive: true });
   window.addEventListener('resize', () => { measureOpening(); queueFrame(); });
   window.addEventListener('load', measureOpening);
   document.fonts?.ready.then(measureOpening);
   measureOpening();
-  update3d();
 
-  if (finePointer) {
-    // Inclinación e iluminación de tarjetas (delegado: sirve también para tarjetas nuevas)
-    let tilted = null;
-    const release = () => {
-      tilted?.style.removeProperty('--rx');
-      tilted?.style.removeProperty('--ry');
-      tilted = null;
-    };
-    document.addEventListener('pointermove', event => {
-      const card = event.target.closest?.('.specialty-grid .featured-card, .review-item');
-      if (card !== tilted) release();
-      if (!card) return;
-      tilted = card;
-      const box = card.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width;
-      const y = (event.clientY - box.top) / box.height;
-      card.style.setProperty('--mx', `${x * 100}%`);
-      card.style.setProperty('--my', `${y * 100}%`);
-      card.style.setProperty('--rx', `${(.5 - y) * 6}deg`);
-      card.style.setProperty('--ry', `${(x - .5) * 7}deg`);
-    }, { passive: true });
-  }
+  // Aparición: cada bloque entra una sola vez, con un gesto corto. Si algo falla, todo queda visible.
+  if (!('IntersectionObserver' in window)) return;
+  const shownCategories = new Set();
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    observer.unobserve(entry.target);
+    entry.target.classList.add('in');
+    if (entry.target.dataset.category) shownCategories.add(entry.target.dataset.category);
+  }), { rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.menu-intro, .space-intro, .terrace-heading, .terrace-photo, .reviews-panel, .location-copy, .location-details, .location-map').forEach(element => {
+    element.classList.add('reveal');
+    observer.observe(element);
+  });
+  // Al buscar o publicar se repinta la carta: lo que ya se había visto no vuelve a animarse
+  const watchCategories = () => document.querySelectorAll('.slate-cat').forEach(category => {
+    if (shownCategories.has(category.dataset.category)) return category.classList.add('seen');
+    category.classList.add('chalk');
+    observer.observe(category);
+  });
+  document.addEventListener('carta:render', watchCategories);
+  watchCategories();
 })();

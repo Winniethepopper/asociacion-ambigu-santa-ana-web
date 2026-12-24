@@ -15,11 +15,11 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 - `assets/interior/web/`, `assets/terrace/web/` y `assets/cover/web/`: derivados WebP usados en la web.
 - `assets/products/framed/`: recortes heredados que se conservan como referencia de encuadre; la carta pública ya no los carga.
 - `tools/prepare_images.py`: prepara las versiones web y genera el inventario `image-audit.csv`.
-- `experience.js`: parallax, profundidad y navegación (opcional para que la carta funcione).
-- `carta.js`: recorrido horizontal por categorías.
+- `experience.js`: puertas de la portada, apariciones y contadores (opcional para que la carta funcione).
+- `carta.js`: marca la categoría que se está leyendo en la pizarra de la carta.
 - `admin.js` y `admin.css`: panel de administración (ver `PANEL.md`).
 - `config.js`: conexión con Supabase. `supabase/setup.sql`: tablas y permisos.
-- `assets/fonts/`: tipografías Fraunces y Figtree servidas desde la propia web.
+- `assets/fonts/`: tipografías Fraunces, Figtree y Caveat Brush servidas desde la propia web.
 - `404.html` y `manifest.webmanifest`: página de error e instalación en el móvil.
 - `assets/products/web-sm/`: miniaturas de 600 px que carga la carta.
 - `assets/favicon.svg`: icono vectorial de la asociación.

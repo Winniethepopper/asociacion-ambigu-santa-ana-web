@@ -34,9 +34,12 @@ const featuredProductIds = [
   'bocadillo-jamon-serrano.png',
   'tostada-jamon-serrano-queso.jpg',
   'bocadillo-beicon.jpg',
-  'gofre.jpg'
+  'sandwich-mixto.jpg',
+  'gofre.jpg',
+  'sandwich-vegetal.jpg',
+  'crepe.jpg',
+  'zumo-natural.jpg'
 ];
-const specialtyProductIds = ['sandwich-vegetal.jpg', 'crepe.jpg', 'zumo-natural.jpg'];
 const spacePhotos = [
   { id: 'terraza-pizarra', title: 'Terraza · Pizarra', category: 'Terraza', src: 'assets/terrace/web/terraza-pizarra.webp', x: 50, y: 61 },
   { id: 'terraza-mesas', title: 'Terraza · Mesas', category: 'Terraza', src: 'assets/terrace/web/terraza-mesas.webp', x: 43, y: 50 },
@@ -49,13 +52,6 @@ const spacePhotos = [
 
 const byId = id => document.getElementById(id);
 const menuGrid = byId('menuGrid');
-const featuredGrid = byId('featuredGrid');
-const featuredCarousel = byId('featuredCarousel');
-const featuredPrevious = byId('featuredPrevious');
-const featuredNext = byId('featuredNext');
-const specialtyGrid = byId('specialtyGrid');
-const mostOurSection = byId('mostOurSection');
-const specialtySection = byId('especialidades');
 const categoryNav = byId('categoryNav');
 const emptyState = byId('emptyState');
 const searchInput = byId('searchInput');
@@ -88,9 +84,6 @@ const weeklyMenuDefaults = {
   images: ['assets/weekly/migas-con-verduras.jpeg', 'assets/weekly/migas-tradicionales.jpeg']
 };
 
-let featuredCarouselItems = [];
-let featuredCarouselIndex = 0;
-let featuredCarouselVisibleCount = 0;
 let lastPhotoTrigger = null;
 let reviewsFetchInProgress = false;
 let googleLive = false;
@@ -496,7 +489,7 @@ function defaultSite() {
   return {
     products: menuItems.map(item => ({
       id: item.image, name: item.name, category: item.category, price: item.price, desc: item.desc,
-      visible: true, featured: featuredProductIds.includes(item.image), special: specialtyProductIds.includes(item.image), options: '', extras: [], ingredients: '', allergens: ''
+      visible: true, featured: featuredProductIds.includes(item.image), options: '', extras: [], ingredients: '', allergens: ''
     })),
     categories: [...new Set(menuItems.map(item => item.category))].map(name => ({ name, hidden: false, desc: '' })),
     texts: {},
@@ -529,8 +522,8 @@ function normalizeSite(raw) {
       price: p.price === null ? null : number(p.price, 0, 10000, null),
       desc: text(p.desc, 300),
       visible: p.visible !== false,
-      featured: p.featured === true,
-      special: p.special === true,
+      // «special» es la antigua marca de especialidades: ahora hay una sola selección
+      featured: p.featured === true || p.special === true,
       options: text(p.options, 120),
       ingredients: text(p.ingredients, 200),
       allergens: text(p.allergens, 240),
@@ -613,229 +606,77 @@ const getProductFullImageSource = item => getPhotoEdit(item.id).src ||
 // Pestañas de la carta: una por cada categoría que se está mostrando, en el mismo orden que los paneles
 function renderCategories(names) {
   categoryNav.innerHTML = names.map((category, index) => `
-    <button class="category-btn" type="button" data-index="${index}" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>
+    <a class="category-btn" href="#cat-${index}">${escapeHtml(category)}</a>
   `).join('');
 }
 
-function renderProductShowcase(grid, productIds, showLinks = false) {
-  const items = productIds
-    .map(id => site.products.find(item => item.id === id))
-    .filter(item => item && isProductVisible(item));
-
-  grid.innerHTML = items.map(item => `
-    <article class="featured-card">
-      <button class="featured-photo photo-trigger" type="button" data-photo-trigger
-        aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}">
-        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
-          loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.id)}">
-        <span class="photo-placeholder" hidden>Foto próximamente</span>
-      </button>
-      <div class="featured-card-body">
-        <div class="card-meta">
-          <span class="card-category">${escapeHtml(getProductCategory(item))}</span>
-          <span class="price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
-        </div>
-        <h3>${escapeHtml(getProductName(item))}</h3>
-        <p class="showcase-description">${escapeHtml(getProductDescription(item))}</p>
-        ${showLinks ? `<a class="featured-card-link" href="#carta" data-featured-product="${escapeHtml(item.id)}">Ver en carta <span aria-hidden="true">→</span></a>` : ''}
-      </div>
-    </article>
-  `).join('');
+// Selección que aparece al abrirse la portada
+function renderFeatured() {
+  const items = getOrderedMenuItems().filter(isProductVisible);
+  const chosen = items.filter(item => item.featured);
+  byId('boardList').innerHTML = (chosen.length ? chosen : items).slice(0, 8).map((item, index) => {
+    const name = escapeHtml(getProductName(item));
+    return `
+    <button class="stage-card" type="button" data-photo-trigger style="--i:${index}">
+      <span class="stage-photo"><img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${name}" decoding="async" data-photo-id="${escapeHtml(item.id)}"></span>
+      <span class="stage-name">${name}</span>
+      <span class="stage-price">${formatPrice(getProductPrice(item))}</span>
+    </button>`;
+  }).join('');
 }
 
-function renderFeaturedCard(item, decorative = false) {
-  const photoTag = decorative ? 'div' : 'button';
-  const photoAttributes = decorative
-    ? 'class="featured-photo" aria-hidden="true"'
-    : `class="featured-photo photo-trigger" type="button" data-photo-trigger aria-label="Ampliar foto: ${escapeHtml(getProductName(item))}"`;
-  const link = decorative
-    ? `<span class="featured-card-link" aria-hidden="true">Ver en carta <span aria-hidden="true">→</span></span>`
-    : `<a class="featured-card-link" href="#carta" data-featured-product="${escapeHtml(item.id)}">Ver en carta <span aria-hidden="true">→</span></a>`;
-
-  return `
-    <article class="featured-card">
-      <${photoTag} ${photoAttributes}>
-        <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}"
-          loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.id)}">
-        <span class="photo-placeholder" hidden>Foto próximamente</span>
-      </${photoTag}>
-      <div class="featured-card-body">
-        <div class="card-meta">
-          <span class="card-category">${escapeHtml(getProductCategory(item))}</span>
-          <span class="price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
-        </div>
-        <h3>${escapeHtml(getProductName(item))}</h3>
-        <p class="showcase-description">${escapeHtml(getProductDescription(item))}</p>
-        ${link}
-      </div>
-    </article>
-  `;
-}
-
-function getFeaturedCarouselSize() {
-  if (window.matchMedia('(max-width: 700px)').matches) return 1;
-  if (window.matchMedia('(max-width: 900px)').matches) return 2;
-  return 4;
-}
-
-function renderFeaturedCarousel() {
-  const allItems = getOrderedMenuItems().filter(isProductVisible);
-  const featuredItems = allItems.filter(item => item.featured);
-  const featuredIds = new Set(featuredItems.map(item => item.id));
-  featuredCarouselItems = [
-    ...featuredItems,
-    ...allItems.filter(item => !featuredIds.has(item.id))
-  ];
-
-  if (!featuredCarouselItems.length) {
-    featuredGrid.innerHTML = '';
-    featuredPrevious.hidden = true;
-    featuredNext.hidden = true;
-    stopFeaturedCarousel();
-    return;
-  }
-
-  featuredCarouselVisibleCount = getFeaturedCarouselSize();
-  featuredCarouselIndex %= featuredCarouselItems.length;
-  const orderedItems = featuredCarouselItems.slice(featuredCarouselIndex)
-    .concat(featuredCarouselItems.slice(0, featuredCarouselIndex));
-  const cardMarkup = orderedItems.map(item => renderFeaturedCard(item)).join('');
-  const decorativeMarkup = orderedItems.map(item => renderFeaturedCard(item, true)).join('');
-  featuredGrid.innerHTML = `
-    <div class="featured-track">${cardMarkup}</div>
-    <div class="featured-track" aria-hidden="true" inert>${decorativeMarkup}</div>
-  `;
-  const canRotate = featuredCarouselItems.length > featuredCarouselVisibleCount;
-  featuredGrid.style.setProperty('--featured-duration', `${Math.max(32, featuredCarouselItems.length * 2.1)}s`);
-  featuredGrid.classList.toggle('is-moving', canRotate);
-  featuredPrevious.hidden = !canRotate;
-  featuredNext.hidden = !canRotate;
-  if (canRotate) startFeaturedCarousel();
-  else stopFeaturedCarousel();
-}
-
-function shiftFeaturedCarousel(direction) {
-  if (featuredCarouselItems.length <= 1) return;
-  featuredCarouselIndex = (
-    featuredCarouselIndex + direction * featuredCarouselVisibleCount + featuredCarouselItems.length
-  ) % featuredCarouselItems.length;
-  renderFeaturedCarousel();
-}
-
-function stopFeaturedCarousel() {
-  featuredGrid.classList.add('is-paused');
-}
-
-function startFeaturedCarousel() {
-  if (
-    featuredCarouselItems.length <= featuredCarouselVisibleCount ||
-    document.visibilityState !== 'visible' ||
-    mostOurSection.hidden ||
-    featuredCarousel.matches(':hover') ||
-    featuredCarousel.contains(document.activeElement)
-  ) {
-    stopFeaturedCarousel();
-    return;
-  }
-  featuredGrid.classList.remove('is-paused');
-}
-
-function initializeFeaturedCarousel() {
-  featuredPrevious.addEventListener('click', () => shiftFeaturedCarousel(-1));
-  featuredNext.addEventListener('click', () => shiftFeaturedCarousel(1));
-  featuredCarousel.addEventListener('pointerenter', stopFeaturedCarousel);
-  featuredCarousel.addEventListener('pointerleave', startFeaturedCarousel);
-  featuredCarousel.addEventListener('focusin', stopFeaturedCarousel);
-  featuredCarousel.addEventListener('focusout', event => {
-    if (!featuredCarousel.contains(event.relatedTarget)) startFeaturedCarousel();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') startFeaturedCarousel();
-    else stopFeaturedCarousel();
-  });
-  window.addEventListener('resize', () => {
-    const nextSize = getFeaturedCarouselSize();
-    if (nextSize === featuredCarouselVisibleCount) return;
-    renderFeaturedCarousel();
-    startFeaturedCarousel();
-  });
-  startFeaturedCarousel();
-}
-
-function renderFeaturedProducts() {
-  renderFeaturedCarousel();
-  renderProductShowcase(specialtyGrid, site.products.filter(item => item.special).map(item => item.id));
-}
-
-const priceFilter = document.getElementById('priceFilter');
-const sortSelect = document.getElementById('sortSelect');
 const allergenFilter = document.getElementById('allergenFilter');
 const foldText = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 
 function filteredItems() {
-  const maxPrice = priceFilter.value ? Number(priceFilter.value) : null;
   const query = foldText(searchInput.value.trim());
-  const items = getOrderedMenuItems().filter(item => {
-    const category = getProductCategory(item);
-    const text = foldText(`${getProductName(item)} ${category} ${getProductDescription(item)}`);
-    const price = getProductPrice(item);
-    const matchesPrice = maxPrice === null || (price !== null && price <= maxPrice);
+  return getOrderedMenuItems().filter(item => {
+    const text = foldText(`${getProductName(item)} ${getProductCategory(item)} ${getProductDescription(item)} ${item.ingredients}`);
     const allergens = allergenFilter.value ? parseAllergens(item.allergens) : null;
     const matchesAllergen = !allergens || (allergens.known && !allergens.names.includes(allergenFilter.value));
-    return isProductVisible(item) && matchesPrice && matchesAllergen && (!query || text.includes(query));
+    return isProductVisible(item) && matchesAllergen && (!query || text.includes(query));
   });
-  if (sortSelect.value) {
-    const direction = sortSelect.value === 'asc' ? 1 : -1;
-    items.sort((a, b) => {
-      const first = getProductPrice(a);
-      const second = getProductPrice(b);
-      if (first === null || second === null) return (first === null) - (second === null);
-      return (first - second) * direction;
-    });
-  }
-  return items;
 }
 
 const formatPrice = price => price === null ? 'Consultar' : euro.format(price);
 
-function dishMarkup(item, index, star) {
+function dishMarkup(item, index, list) {
   const name = escapeHtml(getProductName(item));
   const extras = (item.extras || []).map(extra =>
     `<li>${escapeHtml(extra.name)} <b>${extra.price === null ? '' : `+${euro.format(extra.price)}`}</b></li>`).join('');
+  // Una descripción que solo repite el nombre («Gofre.») no aporta nada
+  const desc = getProductDescription(item);
+  const repeated = foldText(desc).replace(/[.\s]+$/, '') === foldText(getProductName(item)).trim();
   return `
-    <article class="dish${star ? ' is-star' : ''}${index % 2 ? ' is-flip' : ''}" data-product-id="${escapeHtml(item.id)}" data-product-name="${name}" style="--n:${index}">
+    <article class="dish" data-product-id="${escapeHtml(item.id)}">
       <button class="dish-photo photo-trigger" type="button" data-photo-trigger aria-label="Ampliar foto: ${name}">
         <img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${name}"
-          loading="lazy" decoding="async" width="400" height="400" data-photo-id="${escapeHtml(item.id)}">
+          loading="lazy" decoding="async" width="200" height="200" data-photo-id="${escapeHtml(item.id)}">
         <span class="photo-placeholder" hidden>Foto próximamente</span>
       </button>
       <div class="dish-body">
-        ${star ? '<span class="dish-badge">★ Recomendación de la casa</span>' : ''}
-        <h3>${name}</h3>
-        ${getProductDescription(item) ? `<p class="dish-desc">${escapeHtml(getProductDescription(item))}</p>` : ''}
-        ${item.options ? `<p class="dish-opts">${escapeHtml(item.options)}</p>` : ''}
+        <div class="dish-line"><h4>${name}</h4><i aria-hidden="true"></i><span class="dish-price${getProductPrice(item) === null ? ' is-ask' : ''}">${formatPrice(getProductPrice(item))}</span></div>
+        ${item.featured && list.length > 3 ? '<span class="dish-badge">★ De la casa</span>' : ''}
+        ${desc && !repeated ? `<p class="dish-desc">${escapeHtml(desc)}</p>` : ''}
+        ${item.options ? `<p class="dish-desc">${escapeHtml(item.options)}</p>` : ''}
         ${item.ingredients ? `<p class="dish-meta"><b>Ingredientes:</b> ${escapeHtml(item.ingredients)}</p>` : ''}
         ${item.allergens ? `<p class="dish-meta"><b>Alérgenos:</b> ${escapeHtml(item.allergens)}</p>` : ''}
         ${extras ? `<ul class="dish-extras">${extras}</ul>` : ''}
       </div>
-      <span class="dish-price">${formatPrice(getProductPrice(item))}</span>
     </article>`;
 }
 
 function renderCards() {
   const items = filteredItems();
-  const filtering = Boolean(searchInput.value.trim() || priceFilter.value || sortSelect.value || allergenFilter.value);
+  const filtering = Boolean(searchInput.value.trim() || allergenFilter.value);
   byId('allergenNote').textContent = allergenFilter.value
     ? `Solo aparecen los productos con los alérgenos indicados y sin «${allergenFilter.value}» entre ellos. Puede haber trazas: si tienes alergia o intolerancia, confírmalo con nosotros antes de pedir.`
     : 'Si tienes alguna alergia o intolerancia, pregúntanos antes de pedir.';
-  mostOurSection.hidden = filtering || !featuredGrid.children.length;
-  specialtySection.hidden = filtering || !specialtyGrid.children.length;
-  if (mostOurSection.hidden) stopFeaturedCarousel();
-  else startFeaturedCarousel();
-  resultsCount.textContent = `${items.length} ${items.length === 1 ? 'opción' : 'opciones'}`;
+  resultsCount.textContent = filtering && items.length ? `${items.length} ${items.length === 1 ? 'producto encontrado' : 'productos encontrados'}` : '';
 
-  const groups = site.categories.filter(c => !c.hidden)
-    .map(category => [category, items.filter(item => getProductCategory(item) === category.name)])
+  const visible = site.categories.filter(c => !c.hidden);
+  const groups = visible
+    .map((category, color) => [category, items.filter(item => getProductCategory(item) === category.name), color % 6])
     .filter(([, list]) => list.length);
   const hasAnyProduct = site.products.some(isProductVisible);
   // Un estado vacío solo aparece si de verdad no hay nada que enseñar, y dice por qué
@@ -847,48 +688,30 @@ function renderCards() {
       : 'Prueba con otra búsqueda o quita los filtros.';
     emptyState.querySelector('button').hidden = !filtering;
   }
-  menuGrid.innerHTML = groups.map(([category, list], panelIndex) => {
-    const star = list.length > 2 && !filtering ? list.find(item => item.featured) : null;
-    const rest = star ? list.filter(item => item !== star) : list;
-    return `
-    <section class="carta-panel" data-size="${list.length <= 4 ? 'l' : list.length <= 8 ? 'm' : 's'}" data-panel="${panelIndex}" data-category="${escapeHtml(category.name)}" aria-label="${escapeHtml(category.name)}">
-      <header class="panel-head">
+  // Las categorías cortas van de dos en dos para no dejar huecos; una suelta ocupa todo el ancho
+  const wide = groups.map(([, list]) => list.length > 3);
+  for (let i = 0; i < wide.length; i += 1) {
+    if (wide[i]) continue;
+    if (i + 1 < wide.length && !wide[i + 1]) i += 1;
+    else wide[i] = true;
+  }
+  menuGrid.innerHTML = groups.map(([category, list, color], index) => `
+    <section class="slate-cat${wide[index] ? ' is-wide' : ''}" id="cat-${index}" data-category="${escapeHtml(category.name)}" data-chalk="${color}" aria-label="${escapeHtml(category.name)}">
+      <header>
         <h3>${escapeHtml(category.name)}</h3>
+        <svg class="chalk-line" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 7C40 3 74 9 118 6s70-4 104 0 52 2 76-1"/></svg>
         ${category.desc ? `<p>${escapeHtml(category.desc)}</p>` : ''}
-        <span class="panel-count">${list.length} ${list.length === 1 ? 'producto' : 'productos'}</span>
       </header>
-      <div class="panel-items">${star ? dishMarkup(star, 0, true) : ''}${rest.map((item, index) => dishMarkup(item, index + (star ? 1 : 0), false)).join('')}</div>
-    </section>`;
-  }).join('');
+      <div class="slate-items">${list.map(dishMarkup).join('')}</div>
+    </section>`).join('');
   renderCategories(groups.map(([category]) => category.name));
-  renderBoard();
   applyPhotoEdits();
   document.dispatchEvent(new CustomEvent('carta:render'));
 }
 
-// Carta completa (la que aparece al abrirse la portada); no depende de los filtros
-function renderBoard() {
-  const items = getOrderedMenuItems().filter(isProductVisible);
-  const groups = getMenuCategories()
-    .map(category => [category, items.filter(item => getProductCategory(item) === category)])
-    .filter(([, list]) => list.length);
-  document.getElementById('boardList').innerHTML = groups.map(([category, list], index) => `
-    <div class="board-group" style="--i:${index + 1}">
-      <h3>${escapeHtml(category)}</h3>
-      ${list.map(item => `
-        <button class="board-item" type="button" data-photo-trigger>
-          <span class="board-thumb"><img src="${escapeHtml(getProductImageSource(item))}" data-full-image-src="${escapeHtml(getProductFullImageSource(item))}" alt="${escapeHtml(getProductName(item))}" width="46" height="46" loading="lazy" decoding="async" data-photo-id="${escapeHtml(item.id)}"></span>
-          <span class="board-name">${escapeHtml(getProductName(item))}</span>
-          <span class="board-price">${getProductPrice(item) === null ? 'Consultar' : euro.format(getProductPrice(item))}</span>
-        </button>`).join('')}
-    </div>`).join('');
-}
-
 function resetMenuFilters() {
-  if (!searchInput.value && !priceFilter.value && !sortSelect.value && !allergenFilter.value) return;
+  if (!searchInput.value && !allergenFilter.value) return;
   searchInput.value = '';
-  priceFilter.value = '';
-  sortSelect.value = '';
   allergenFilter.value = '';
   renderCards();
 }
@@ -1136,7 +959,7 @@ function renderSite(next = site) {
   site = next;
   applyTexts();
   renderFigures();
-  renderFeaturedProducts();
+  renderFeatured();
   renderAllergenFilter();
   renderCards();
   renderWeeklyMenu();
@@ -1202,7 +1025,7 @@ function showInViewer(trigger) {
 function openPhotoViewer(trigger) {
   if (!showInViewer(trigger)) return;
   lastPhotoTrigger = trigger;
-  const group = trigger.closest('#boardList, #menuGrid, #specialtyGrid, .featured-track, .terrace-gallery, #weeklyMenuImages');
+  const group = trigger.closest('#boardList, #menuGrid, .terrace-gallery, #weeklyMenuImages');
   viewerTriggers = group ? [...group.querySelectorAll('[data-photo-trigger]')].filter(element => !element.querySelector('img')?.hidden) : [trigger];
   viewerIndex = viewerTriggers.indexOf(trigger);
   photoViewer.querySelectorAll('[data-viewer-step]').forEach(button => { button.hidden = viewerTriggers.length < 2; });
@@ -1230,12 +1053,9 @@ function setMobileMenuOpen(isOpen) {
 }
 
 searchInput.addEventListener('input', renderCards);
-priceFilter.addEventListener('change', renderCards);
-sortSelect.addEventListener('change', renderCards);
 allergenFilter.addEventListener('change', renderCards);
-document.querySelectorAll('a[href="#especialidades"]').forEach(link => link.addEventListener('click', resetMenuFilters));
 document.querySelectorAll('a[href="#carta"]').forEach(link => {
-  if (!link.matches('[data-featured-product]')) link.addEventListener('click', resetMenuFilters);
+  link.addEventListener('click', resetMenuFilters);
 });
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#carta') resetMenuFilters();
@@ -1247,16 +1067,6 @@ mobileNav.querySelectorAll('a').forEach(link => link.addEventListener('click', (
   setMobileMenuOpen(false);
 }));
 byId('clearFilters').addEventListener('click', resetMenuFilters);
-featuredGrid.addEventListener('click', event => {
-  const link = event.target.closest('[data-featured-product]');
-  if (!link) return;
-  resetMenuFilters();
-  const productCard = [...menuGrid.querySelectorAll('.dish')]
-    .find(card => card.dataset.productId === link.dataset.featuredProduct);
-  if (productCard) {
-    window.setTimeout(() => window.cartaReveal?.(productCard), 0);
-  }
-});
 document.addEventListener('click', event => {
   const trigger = event.target.closest('[data-photo-trigger]')
     || event.target.closest('.dish')?.querySelector('[data-photo-trigger]');
@@ -1268,7 +1078,7 @@ photoViewer.addEventListener('click', event => {
 });
 photoViewer.addEventListener('close', () => {
   photoViewerImage.removeAttribute('src');
-  if (lastPhotoTrigger && lastPhotoTrigger.isConnected && !lastPhotoTrigger.closest('[hidden]')) lastPhotoTrigger.focus();
+  if (lastPhotoTrigger && lastPhotoTrigger.isConnected && !lastPhotoTrigger.closest('[hidden]')) lastPhotoTrigger.focus({ preventScroll: true });
   lastPhotoTrigger = null;
 });
 document.getElementById('year').textContent = new Date().getFullYear();
@@ -1283,8 +1093,6 @@ document.addEventListener('keydown', event => {
 if (window.location.hash === '#carta') searchInput.value = '';
 
 renderSite();
-initializeFeaturedCarousel();
-window.addEventListener('load', startFeaturedCarousel);
 initializeGoogleReviews();
 document.querySelectorAll('.photo-trigger img[data-photo-id]').forEach(bindPhotoFallback);
 applyPhotoEdits();

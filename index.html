@@ -24,8 +24,8 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/figtree.woff2" crossorigin>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
-  <link rel="stylesheet" href="styles.css?v=61" />
-  <link rel="stylesheet" href="admin.css?v=61" />
+  <link rel="stylesheet" href="styles.css?v=70" />
+  <link rel="stylesheet" href="admin.css?v=70" />
   <script type="application/ld+json" id="schemaLocal">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","@id":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#local","alternateName":["El Rincón de Linares","Asociación de Vecinos Santa Ana"],"hasMap":"https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM","sameAs":["https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM"],"url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -44,7 +44,6 @@
       <nav class="desktop-nav" aria-label="Navegación principal">
         <a href="#inicio" data-t="nav-inicio">Inicio</a>
         <a href="#carta" data-t="nav-carta">Carta</a>
-        <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
         <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
         <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
         <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
@@ -61,7 +60,6 @@
     <div id="mobileNav" class="mobile-nav container">
       <a href="#inicio" data-t="nav-inicio">Inicio</a>
       <a href="#carta" data-t="nav-carta">Carta</a>
-      <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
       <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
       <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
       <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
@@ -74,10 +72,10 @@
       <div class="opening-sticky">
         <div class="board">
           <div class="board-inner">
-            <h2 class="board-title" data-t="menu-title">La carta</h2>
-            <p class="board-sub" data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
-            <div id="boardList" class="board-cols"></div>
-            <a class="btn btn-light" href="#carta">Ver la carta con fotografías</a>
+            <h2 class="board-title" data-t="specialty-title">Nuestras especialidades</h2>
+            <p class="board-sub" data-t="specialty-text">Una mirada a algunos productos de la carta.</p>
+            <div id="boardList" class="stage-grid"></div>
+            <a class="btn btn-light" href="#carta">Ver la carta completa</a>
           </div>
         </div>
         <div class="door door-left">
@@ -94,7 +92,7 @@
                 <span class="open-status" data-open-status hidden></span>
               </div>
               <div class="hero-actions">
-                <a class="btn btn-light" href="#carta" data-open-doors data-t="btn-menu">Descubrir nuestra carta</a>
+                <a class="btn btn-light" href="#carta" data-t="btn-menu">Descubrir nuestra carta</a>
                 <a class="btn btn-outline-light" href="#ubicacion" data-t="btn-directions">Cómo llegar</a>
               </div>
               <span class="scroll-hint" aria-hidden="true">Desliza para abrir</span>
@@ -124,13 +122,10 @@
     </section>
 
     <section id="carta" class="section section-menu">
-      <div class="container">
-        <div class="menu-intro">
-          <div>
-            <div class="eyebrow dark">ASOCIACIÓN AMBIGÚ · LINARES</div>
-            <h2 data-t="menu-title">La carta</h2>
-            <p data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
-          </div>
+      <div class="container menu-intro">
+        <div>
+          <h2 data-t="menu-title">La carta</h2>
+          <p data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
         </div>
         <div class="menu-tools">
           <div class="search-box">
@@ -140,88 +135,36 @@
             </svg>
             <input id="searchInput" type="search" placeholder="Buscar en la carta…" aria-label="Buscar en la carta" />
           </div>
-          <div class="menu-filters">
-            <label><span>Precio</span>
-              <select id="priceFilter"><option value="">Todos</option><option value="2">Hasta 2 €</option><option value="3.5">Hasta 3,50 €</option><option value="5">Hasta 5 €</option></select>
-            </label>
-            <label id="allergenFilterBox" hidden><span>Alérgenos</span>
-              <select id="allergenFilter"><option value="">Todos</option></select>
-            </label>
-            <label><span>Orden</span>
-              <select id="sortSelect"><option value="">El de la carta</option><option value="asc">Precio: menor a mayor</option><option value="desc">Precio: mayor a menor</option></select>
-            </label>
-          </div>
-        </div>
-        <section id="mostOurSection" class="most-our" aria-labelledby="mostOurTitle">
-          <div class="featured-heading">
-            <div class="eyebrow dark">LO MÁS NUESTRO</div>
-            <h3 id="mostOurTitle">Una selección de la carta</h3>
-          </div>
-          <div id="featuredCarousel" class="featured-carousel" role="region" aria-label="Productos destacados de la carta" aria-roledescription="carrusel">
-            <button id="featuredPrevious" class="featured-carousel-control previous" type="button" aria-label="Ver producto anterior">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
-            </button>
-            <div id="featuredGrid" class="featured-grid" aria-live="off"></div>
-            <button id="featuredNext" class="featured-carousel-control next" type="button" aria-label="Ver producto siguiente">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-            </button>
-          </div>
-        </section>
-        <div class="menu-toolbar">
-          <span id="resultsCount" aria-live="polite"></span>
-          <span>CARTA · ASOCIACIÓN AMBIGÚ SANTA ANA</span>
+          <label id="allergenFilterBox" class="allergen-filter" hidden><span>Alérgenos</span>
+            <select id="allergenFilter"><option value="">Todos</option></select>
+          </label>
         </div>
       </div>
-      <div id="cartaStage" class="carta-stage" data-carta>
-        <div class="carta-sticky">
-          <div class="carta-hud">
-            <div class="category-nav" id="categoryNav" role="group" aria-label="Categorías de la carta"></div>
-            <div class="carta-progress">
-              <span id="cartaIndex" aria-live="polite">1 / 1</span>
-              <i class="carta-line" aria-hidden="true"><b></b></i>
-              <span id="cartaHint" class="carta-hint" aria-hidden="true">← desliza →</span>
-            </div>
-          </div>
-          <div id="menuGrid" class="carta-track" role="region" aria-label="Carta por categorías"></div>
-        </div>
+      <div class="category-bar">
+        <nav class="container category-nav" id="categoryNav" aria-label="Categorías de la carta"></nav>
       </div>
       <div class="container">
-        <p id="allergenNote" class="allergen-note">Si tienes alguna alergia o intolerancia, pregúntanos antes de pedir.</p>
-        <div id="emptyState" class="empty-state" hidden>
-          <div class="empty-icon">⌕</div>
-          <h3>No hemos encontrado ningún producto</h3>
-          <p>Prueba con otra búsqueda o selecciona otra categoría.</p>
-          <button type="button" class="btn btn-dark" id="clearFilters">Quitar filtros</button>
+        <p id="resultsCount" class="results-count" aria-live="polite"></p>
+        <div class="slate" id="slate">
+          <div id="menuGrid" class="slate-grid"></div>
+          <div id="emptyState" class="empty-state" hidden>
+            <h3>No hemos encontrado ningún producto</h3>
+            <p>Prueba con otra búsqueda o quita los filtros.</p>
+            <button type="button" class="btn btn-light" id="clearFilters">Quitar filtros</button>
+          </div>
+          <p id="allergenNote" class="allergen-note"></p>
         </div>
       </div>
     </section>
 
-    <section id="especialidades" class="section specialty-section" aria-labelledby="specialtyTitle">
-      <div class="container">
-        <div class="specialty-heading">
-          <div class="eyebrow dark">UNA SELECCIÓN DE LA CASA</div>
-          <h2 id="specialtyTitle" data-t="specialty-title">Nuestras especialidades</h2>
-          <p data-t="specialty-text">Una mirada a algunos productos de la carta.</p>
-        </div>
-        <div id="specialtyGrid" class="specialty-grid"></div>
-      </div>
-    </section>
-
-    <div class="ribbon" aria-hidden="true"><div id="ribbonTrack"></div></div>
-
-    <section id="espacio" class="space-intro">
-      <div class="container">
-        <div class="eyebrow dark">ASOCIACIÓN AMBIGÚ · LINARES</div>
+    <section id="espacio" class="section space-section">
+      <div class="container space-intro">
         <h2 data-t="space-title">Más que una carta</h2>
         <p class="about-text" data-t="about" data-optional hidden></p>
       </div>
-    </section>
-
-    <section id="comedor" class="section interior-section">
-      <div class="container">
+      <div class="container space-block" id="comedor">
         <div class="terrace-heading">
-          <div class="eyebrow dark">ESPACIO INTERIOR</div>
-          <h2 data-t="dining-title">El comedor</h2>
+          <h3 data-t="dining-title">El comedor</h3>
           <p data-t="dining-text">Un espacio para sentarse, compartir y disfrutar de la carta en Santa Ana.</p>
         </div>
         <div class="terrace-gallery interior-gallery" aria-label="Fotos del comedor interior">
@@ -251,16 +194,12 @@
           </figure>
         </div>
       </div>
-    </section>
-
-    <section id="terraza" class="section terrace-section">
-      <div class="container">
+      <div class="container space-block is-terrace" id="terraza">
         <div class="terrace-heading">
-          <div class="eyebrow dark">AL AIRE LIBRE</div>
-          <h2 data-t="terrace-title">Terraza de verano</h2>
+          <h3 data-t="terrace-title">Terraza de verano</h3>
           <p data-t="terrace-text">Nuestra zona exterior, a la sombra de los naranjos, para disfrutar de Santa Ana.</p>
         </div>
-        <div class="terrace-gallery" aria-label="Fotos de la terraza de verano">
+        <div class="terrace-gallery terrace-shots" aria-label="Fotos de la terraza de verano">
           <figure class="terrace-photo">
             <button class="photo-trigger" type="button" data-photo-trigger aria-label="Ampliar foto: pizarra y mesas de la terraza">
               <img src="assets/terrace/web/terraza-pizarra.webp" alt="Pizarra y mesas de la terraza bajo un naranjo" loading="lazy" data-photo-id="terraza-pizarra">
@@ -284,12 +223,11 @@
     </section>
 
     <section id="opiniones" class="section reviews-section" aria-labelledby="reviewsTitle">
-      <div class="container">
+      <div class="container reviews-layout">
         <div class="reviews-panel" aria-labelledby="reviewsTitle">
             <div class="reviews-panel-heading">
               <div>
-                <span class="reviews-panel-kicker">GOOGLE · OPINIONES</span>
-                <h3 id="reviewsTitle">Reseñas</h3>
+                <h2 id="reviewsTitle">Reseñas</h2>
               </div>
             </div>
             <div class="reviews-summary">
@@ -331,7 +269,6 @@
       <div class="container">
         <div class="location-intro">
           <div class="location-copy">
-            <div class="eyebrow dark">UBICACIÓN · LINARES</div>
             <h2 data-t="location-title">Ven a vernos.</h2>
             <p data-t="location-text">Estamos en Santa Ana, Linares. Consulta el mapa y encuentra cómo llegar.</p>
           </div>
@@ -384,7 +321,6 @@
       </div>
       <div class="footer-links">
         <a href="#carta" data-t="nav-carta">Carta</a>
-        <a href="#especialidades" data-t="nav-especialidades">Especialidades</a>
         <a href="#espacio" data-t="nav-espacio">Nuestro espacio</a>
         <a href="#opiniones" data-t="nav-opiniones">Opiniones</a>
         <a href="#ubicacion" data-t="nav-ubicacion">Ubicación</a>
@@ -447,11 +383,11 @@
 
   <noscript><p class="noscript">Para ver la carta activa JavaScript en tu navegador, o llámanos al 614 866 306.</p></noscript>
 
-  <script src="config.js?v=61"></script>
-  <script src="script.js?v=61"></script>
-  <script src="experience.js?v=61"></script>
-  <script src="carta.js?v=61"></script>
-  <script src="admin.js?v=61"></script>
+  <script src="config.js?v=70"></script>
+  <script src="script.js?v=70"></script>
+  <script src="experience.js?v=70"></script>
+  <script src="carta.js?v=70"></script>
+  <script src="admin.js?v=70"></script>
 </body>
 </html>
 

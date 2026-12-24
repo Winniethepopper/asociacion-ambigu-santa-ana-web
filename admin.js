@@ -260,8 +260,7 @@
         ${allergenFields(p)}
         <div class="checks">
           <label class="check"><input type="checkbox" name="visible" ${p.visible ? 'checked' : ''}> Disponible en la carta</label>
-          <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}> Producto destacado</label>
-          <label class="check"><input type="checkbox" name="special" ${p.special ? 'checked' : ''}> Mostrar en especialidades</label>
+          <label class="check"><input type="checkbox" name="featured" ${p.featured ? 'checked' : ''}> De la casa <small>sale al abrirse la portada (hasta 8) y con ★ en la carta</small></label>
         </div>
         <div class="row">
           <button class="gold" type="submit">${isNew ? 'CREAR PRODUCTO' : 'Guardar cambios'}</button>
@@ -290,7 +289,7 @@
     },
     carta() {
       if (editing) {
-        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, special: false, options: '', extras: [], ingredients: '', allergens: '' } : draft.products.find(x => x.id === editing);
+        const p = editing === 'new' ? { id: 'new', name: '', desc: '', price: null, category: draft.categories[0]?.name || '', visible: true, featured: false, options: '', extras: [], ingredients: '', allergens: '' } : draft.products.find(x => x.id === editing);
         return productForm(p, editing === 'new');
       }
       const groups = draft.categories.map(c => [c, draft.products.filter(p => p.category === c.name)]);
@@ -332,7 +331,7 @@
         <div class="grid2">${field('btn-menu', 'Botón principal')}${field('btn-directions', 'Botón «Cómo llegar»')}${field('menu-title', 'Título de la carta')}${field('promo', 'Mensaje promocional (franja dorada)', true, 'vacío = no se muestra')}</div></div>
         <div class="ceo-form"><h3>Negocio</h3>${field('about', 'Descripción / biografía del negocio', true, 'vacío = no se muestra')}<div class="grid2">${field('brand1', 'Nombre del logo (línea 1)')}${field('brand2', 'Nombre del logo (línea 2)')}${field('footer-brand', 'Nombre en el pie')}${field('phone', 'Teléfono')}</div>${field('address', 'Dirección', true)}${field('hours', 'Nota sobre el horario', true, 'opcional; las horas se ponen en «Horario»')}${field('legal-owner', 'Titular para el aviso legal', true, 'nombre de la asociación, NIF y correo de contacto; es público')}
         <div class="grid2">${field('social-instagram', 'Instagram (enlace https://…)')}${field('social-facebook', 'Facebook (enlace)')}${field('social-tiktok', 'TikTok (enlace)')}${field('social-whatsapp', 'WhatsApp (enlace)')}</div></div>
-        <div class="ceo-form"><h3>Textos de secciones y botones</h3><div class="grid2">${['specialty-title:Título de especialidades', 'specialty-text:Texto de especialidades', 'space-title:Título «Más que una carta»', 'dining-title:Título comedor', 'dining-text:Texto comedor', 'terrace-title:Título terraza', 'terrace-text:Texto terraza', 'location-title:Título ubicación', 'location-text:Texto ubicación', 'btn-location:Botón localización', 'btn-call:Botón llamar', 'nav-inicio:Menú: Inicio', 'nav-carta:Menú: Carta', 'nav-especialidades:Menú: Especialidades', 'nav-espacio:Menú: Nuestro espacio', 'nav-opiniones:Menú: Opiniones', 'nav-ubicacion:Menú: Ubicación', 'nav-contacto:Menú: Contacto'].map(s => { const [k, l] = s.split(':'); return field(k, l); }).join('')}</div></div>
+        <div class="ceo-form"><h3>Textos de secciones y botones</h3><div class="grid2">${['specialty-title:Título de especialidades', 'specialty-text:Texto de especialidades', 'space-title:Título «Más que una carta»', 'dining-title:Título comedor', 'dining-text:Texto comedor', 'terrace-title:Título terraza', 'terrace-text:Texto terraza', 'location-title:Título ubicación', 'location-text:Texto ubicación', 'btn-location:Botón localización', 'btn-call:Botón llamar', 'nav-inicio:Menú: Inicio', 'nav-carta:Menú: Carta', 'nav-espacio:Menú: Nuestro espacio', 'nav-opiniones:Menú: Opiniones', 'nav-ubicacion:Menú: Ubicación', 'nav-contacto:Menú: Contacto'].map(s => { const [k, l] = s.split(':'); return field(k, l); }).join('')}</div></div>
         <div class="ceo-form"><h3>Datos de Google</h3>
           <div class="grid2">${figure('views', 'Visualizaciones de la ficha', 'number', 'min="0" step="1"')}${figure('viewsLabel', 'Texto de las visualizaciones', 'text', 'maxlength="80"')}</div>
           <p class="hint">La puntuación y el número de reseñas llegan solos desde Google. Los de abajo solo se ven si Google no responde: copia los de tu ficha.</p>
@@ -442,7 +441,7 @@
       if (o.visible !== p.visible) out.push({ t: `${p.name} ${p.visible ? 'activado' : 'desactivado'}`, d: '' });
       if (o.allergens !== p.allergens) out.push({ t: `Alérgenos de ${p.name}`, d: p.allergens || 'Sin información' });
       if (o.ingredients !== p.ingredients || o.options !== p.options || JSON.stringify(o.extras) !== JSON.stringify(p.extras)) out.push({ t: `Ingredientes, opciones o suplementos de ${p.name}`, d: '' });
-      if (o.featured !== p.featured || o.special !== p.special) out.push({ t: `Destacados de ${p.name}`, d: '' });
+      if (o.featured !== p.featured) out.push({ t: `Destacados de ${p.name}`, d: '' });
     });
     before.products.forEach(p => { if (!ap.has(p.id)) out.push({ t: 'Producto eliminado', d: p.name }); });
     if (before.products.map(p => p.id).join() !== after.products.map(p => p.id).join() && !out.length) out.push({ t: 'Orden de productos cambiado', d: '' });
@@ -604,7 +603,7 @@
     const priceText = String(data.get('price')).trim();
     const price = priceText === '' ? null : Number(priceText);
     if (price !== null && !(price >= 0)) return status('El precio no es válido.', true);
-    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), special: data.has('special'), options: String(data.get('options')).trim().slice(0, 120), ingredients: String(data.get('ingredients')).trim().slice(0, 200), allergens: [...data.getAll('allergen'), String(data.get('allergenOther')).trim()].filter(Boolean).join(', '),
+    const fields = { name: String(data.get('name')).trim().slice(0, 100), desc: String(data.get('desc')).trim().slice(0, 300), price, category: String(data.get('category')), visible: data.has('visible'), featured: data.has('featured'), options: String(data.get('options')).trim().slice(0, 120), ingredients: String(data.get('ingredients')).trim().slice(0, 200), allergens: [...data.getAll('allergen'), String(data.get('allergenOther')).trim()].filter(Boolean).join(', '),
       extras: String(data.get('extras')).split('\n').map(line => { const [name, price] = line.split('|'); const value = price === undefined || price.trim() === '' ? null : Number(price.trim().replace(',', '.')); return { name: (name || '').trim().slice(0, 60), price: Number.isFinite(value) && value >= 0 ? value : null }; }).filter(e => e.name).slice(0, 8) };
     if (!fields.name) return status('El producto necesita un nombre.', true);
     if (data.getAll('allergen').includes(noAllergens) && (data.getAll('allergen').length > 1 || String(data.get('allergenOther')).trim())) return status(`«${noAllergens}» no se puede combinar con otros alérgenos.`, true);
