@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>El Rincón de Linares · Asociación Ambigú Santa Ana | Carta en Linares</title>
   <meta name="description" content="El Rincón de Linares, Asociación Ambigú Santa Ana, en Linares (Jaén): tostadas, bocadillos, sándwiches, dulces y bebidas. Carta con precios, comedor, terraza y cómo llegar." />
-  <meta name="theme-color" content="#14110f" />
+  <meta name="theme-color" content="#1d2024" />
   <link rel="canonical" href="https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/" />
   <meta name="google-reviews-endpoint" content="https://kdzazthfqetgtcdocjyw.supabase.co/functions/v1/super-handler" />
   <meta property="og:type" content="website" />
@@ -20,12 +20,12 @@
   <meta name="twitter:image" content="https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preload" as="image" type="image/avif" href="assets/cover/web/hero-santa-ana.avif" fetchpriority="high" />
-  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fraunces.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/caveat-brush.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/figtree.woff2" crossorigin>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png" />
-  <link rel="stylesheet" href="styles.css?v=70" />
-  <link rel="stylesheet" href="admin.css?v=70" />
+  <link rel="stylesheet" href="styles.css?v=80" />
+  <link rel="stylesheet" href="admin.css?v=80" />
   <script type="application/ld+json" id="schemaLocal">
   {"@context":"https://schema.org","@type":"Restaurant","name":"Asociación Ambigú Santa Ana","@id":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#local","alternateName":["El Rincón de Linares","Asociación de Vecinos Santa Ana"],"hasMap":"https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM","sameAs":["https://www.google.com/maps/place/?q=place_id:ChIJGYVIThmbbg0RukiRY7LbsbM"],"url":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/","image":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/assets/cover/web/hero-santa-ana.webp","telephone":"+34614866306","address":{"@type":"PostalAddress","streetAddress":"Pl. Julián Jiménez, 4","postalCode":"23700","addressLocality":"Linares","addressRegion":"Jaén","addressCountry":"ES"},"geo":{"@type":"GeoCoordinates","latitude":38.1049729,"longitude":-3.6202826},"hasMenu":"https://winniethepopper.github.io/asociacion-ambigu-santa-ana-web/#carta"}
   </script>
@@ -127,6 +127,7 @@
           <h2 data-t="menu-title">La carta</h2>
           <p data-t="subtitle">Para desayunar, compartir y disfrutar.</p>
         </div>
+        <svg class="doodle" viewBox="0 0 120 100" aria-hidden="true"><path d="M22 44c1 26 8 40 30 41 22 0 30-15 31-41-20 3-41 3-61 0Z"/><path d="M83 51c14-4 20 3 17 12-3 8-11 11-20 10"/><path d="M12 92c26 5 56 5 82-1"/><path d="M39 34c-6-8 5-12 0-22M54 33c-6-9 6-13 0-24M69 34c-6-8 5-12 0-22"/></svg>
         <div class="menu-tools">
           <div class="search-box">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
@@ -196,6 +197,7 @@
       </div>
       <div class="container space-block is-terrace" id="terraza">
         <div class="terrace-heading">
+          <svg class="doodle" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 30c12-1 21 8 21 20s-9 21-21 21-21-9-21-21 9-19 21-20Z"/><path d="M50 8v12M50 81v12M8 50h12M81 50h12M20 20l9 9M72 72l8 8M80 20l-9 9M28 72l-8 8"/></svg>
           <h3 data-t="terrace-title">Terraza de verano</h3>
           <p data-t="terrace-text">Nuestra zona exterior, a la sombra de los naranjos, para disfrutar de Santa Ana.</p>
         </div>
@@ -236,7 +238,7 @@
                 <span>Reseñas totales</span>
               </div>
               <div class="reviews-views">
-                <strong id="viewsCount">9.600</strong>
+                <strong id="viewsCount">+15.000</strong>
                 <span id="viewsLabel">Visualizaciones en Google (jul–dic 2026)</span>
               </div>
               <div class="reviews-rating">
@@ -246,6 +248,7 @@
               </div>
             </div>
             <p id="reviewsSource" class="reviews-source">Datos de nuestra ficha de Google a 21 de diciembre de 2026.</p>
+            <p id="reviewsOrder" class="reviews-order"></p>
             <div class="reviews-feed">
               <p class="reviews-summary-copy"><strong>Lo que más se valora:</strong> el buen aparcamiento, el espacio amplio y accesible, que no hace falta reservar, la comida y la atención del equipo de la Asociación.</p>
               <p id="reviewsStatus" class="reviews-status" role="status" aria-live="polite" hidden></p>
@@ -254,7 +257,6 @@
             
           </div>
         <div class="reviews-carousel" id="reviewsCarousel" hidden>
-          <p id="reviewsOrder" class="reviews-order"></p>
           <ul id="reviewsList" class="reviews-list" aria-label="Reseñas de clientes en Google"></ul>
           <div class="reviews-skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
@@ -383,11 +385,11 @@
 
   <noscript><p class="noscript">Para ver la carta activa JavaScript en tu navegador, o llámanos al 614 866 306.</p></noscript>
 
-  <script src="config.js?v=70"></script>
-  <script src="script.js?v=70"></script>
-  <script src="experience.js?v=70"></script>
-  <script src="carta.js?v=70"></script>
-  <script src="admin.js?v=70"></script>
+  <script src="config.js?v=80"></script>
+  <script src="script.js?v=80"></script>
+  <script src="experience.js?v=80"></script>
+  <script src="carta.js?v=80"></script>
+  <script src="admin.js?v=80"></script>
 </body>
 </html>
 

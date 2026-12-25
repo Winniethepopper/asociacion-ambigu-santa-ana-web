@@ -457,7 +457,7 @@ document.querySelectorAll('[data-t]').forEach(element => {
   const key = element.dataset.t;
   if (!(key in textDefaults)) textDefaults[key] = element.textContent.replace(/[ \t]*\n\s*/g, '\n').trim();
 });
-const figureDefaults = { count: 43, average: 5, views: 9600, viewsLabel: 'Visualizaciones en Google (jul–dic 2026)', note: 'Datos de nuestra ficha de Google a 21 de diciembre de 2026.' };
+const figureDefaults = { count: 43, average: 5, views: 15000, viewsLabel: 'Visualizaciones en Google (jul–dic 2026)', note: 'Datos de nuestra ficha de Google a 21 de diciembre de 2026.' };
 
 const dayNames = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -568,7 +568,7 @@ function normalizeSite(raw) {
     site.figures = {
       count: Math.round(number(figures.count, 0, 1e7, figureDefaults.count)),
       average: number(figures.average, 0, 5, figureDefaults.average),
-      views: Math.round(number(figures.views, 0, 1e9, figureDefaults.views)),
+      views: figures.views === 9600 ? figureDefaults.views : Math.round(number(figures.views, 0, 1e9, figureDefaults.views)) /* 9600 era la cifra de serie anterior */,
       viewsLabel: text(figures.viewsLabel, 80, figureDefaults.viewsLabel),
       note: text(figures.note, 160, figureDefaults.note)
     };
@@ -945,7 +945,7 @@ function applyTexts() {
 
 function renderFigures() {
   const f = site.figures;
-  byId('viewsCount').textContent = f.views.toLocaleString('es-ES', { useGrouping: 'always' });
+  byId('viewsCount').textContent = '+' + f.views.toLocaleString('es-ES', { useGrouping: 'always' });
   byId('viewsLabel').textContent = f.viewsLabel;
   if (googleLive) return; // la puntuación y el número de reseñas reales de Google mandan
   reviewsCountElement.textContent = reviewCountFormat.format(f.count);

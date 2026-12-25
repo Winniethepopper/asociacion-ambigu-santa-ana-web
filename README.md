@@ -19,7 +19,7 @@ Carta digital estática y adaptable a móvil, con una identidad visual propia en
 - `carta.js`: marca la categoría que se está leyendo en la pizarra de la carta.
 - `admin.js` y `admin.css`: panel de administración (ver `PANEL.md`).
 - `config.js`: conexión con Supabase. `supabase/setup.sql`: tablas y permisos.
-- `assets/fonts/`: tipografías Fraunces, Figtree y Caveat Brush servidas desde la propia web.
+- `assets/fonts/`: tipografías Caveat Brush (títulos y precios), Figtree (textos) y Fraunces (panel), servidas desde la propia web.
 - `404.html` y `manifest.webmanifest`: página de error e instalación en el móvil.
 - `assets/products/web-sm/`: miniaturas de 600 px que carga la carta.
 - `assets/favicon.svg`: icono vectorial de la asociación.

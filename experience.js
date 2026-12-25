@@ -45,7 +45,8 @@
       if (googleLive && id !== 'viewsCount') return;
       const target = parseFloat(element.textContent.replace(/\./g, '').replace(',', '.'));
       if (!Number.isFinite(target) || target <= 0) return;
-      const format = value => value.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' });
+      const prefix = id === 'viewsCount' ? '+' : '';
+      const format = value => prefix + value.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' });
       const start = performance.now();
       const step = now => {
         if (googleLive && id !== 'viewsCount') return;

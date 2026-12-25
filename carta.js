@@ -14,15 +14,15 @@
     const box = grid.getBoundingClientRect();
     const inside = box.top < line && box.bottom > line;
     if (!inside) index = box.top >= line ? 0 : sections.length - 1;
-    // El enlace «Carta» del menú muestra, discretamente, la categoría que se está viendo
-    if (inside && sections[index]) cartaLink.dataset.ctx = sections[index].dataset.category;
-    else delete cartaLink.dataset.ctx;
     // Dos categorías en la misma fila: manda la que se ha pulsado y, si no, la primera
     const top = i => Math.round(sections[i].getBoundingClientRect().top);
     if (sections[index]) {
       if (sections[picked] && top(picked) === top(index)) index = picked;
       else while (index > 0 && top(index - 1) === top(index)) index -= 1;
     }
+    // El enlace «Carta» del menú muestra, discretamente, la categoría que se está viendo
+    if (inside && sections[index]) cartaLink.dataset.ctx = sections[index].dataset.category;
+    else delete cartaLink.dataset.ctx;
     if (index === current) return;
     current = index;
     links.forEach((link, i) => {
