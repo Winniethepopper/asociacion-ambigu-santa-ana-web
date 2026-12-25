@@ -424,7 +424,7 @@ main, .footer { overflow-x: clip; }
 .reviews-summary { gap: 20px 48px; margin-top: 26px; }
 .reviews-summary > div, .reviews-source { color: #3b3524; }
 .reviews-summary strong { font: 400 3.8rem/1 var(--display); letter-spacing: .09em; color: var(--ink); }
-.reviews-summary .reviews-average { font-size: clamp(6rem, 13vw, 10rem); line-height: .85; color: var(--ink); }
+.reviews-summary .reviews-average { font-size: clamp(6rem, 13vw, 10rem); line-height: 1.08; color: var(--ink); }
 .reviews-stars { color: rgba(29, 32, 36, .2); }
 .reviews-stars::before { color: var(--ink); }
 .reviews-summary-copy { margin-top: 20px; font: 600 1.1rem/1.6 var(--body); color: var(--ink); }
